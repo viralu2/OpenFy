@@ -2,7 +2,6 @@ package org.openfy.app.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -151,15 +150,13 @@ internal fun CollectionBrowser(
 
 @Composable
 private fun AlbumCredits(entries: List<Track>, art: Track) {
-    val visit = LocalArtist.current
     val names = remember(entries) {
         art.albumArtist.takeIf { it.isNotBlank() }?.let { listOf(it) }
             ?: entries.map { it.artist }.distinct()
     }
     names.forEach { name ->
         Text(name.ifBlank { stringResource(R.string.unknown_artist) },
-            Modifier.clickable(onClickLabel = stringResource(R.string.view_artist)) { visit(name) }
-                .padding(vertical = 4.dp), color = MaterialTheme.colorScheme.primary, maxLines = 1)
+            Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.primary, maxLines = 1)
     }
 }
 

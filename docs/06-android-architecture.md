@@ -75,7 +75,7 @@ Private display preferences persist the selected primary color, AMOLED surfaces 
 
 ## Artist information, lyrics and storage
 
-Artist names in track rows and both player views open the library profile and dismiss expanded playback. Online profiles send the artist name through NetworkAccess to Deezer for an exact name match and Wikipedia for an introductory extract. English and French extracts persist separately in private preferences. Coil reads local portraits keyed by artist name and uses them when cover decoding fails. Profiles show gradient initials until a photo loads.
+Track titles and artist names share the row playback action. Only full-screen Now Playing links the artist name and menu action to the library profile, dismissing expanded playback. Online profiles send the artist name through NetworkAccess to Deezer for an exact name match and Wikipedia for an introductory extract. English and French extracts persist separately in private preferences. Coil reads local portraits keyed by artist name and uses them when cover decoding fails. Profiles show gradient initials until a photo loads.
 
 Now Playing reads a sibling file with the same base name and .lrc extension on the IO dispatcher. Each timestamp becomes a sorted millisecond cue. The player position drives highlighting and scrolling after seeks and transitions. Scoped storage may deny access to adjacent text files.
 
@@ -83,7 +83,7 @@ Storage totals include scanner artwork, portraits, Coil disk entries, library.db
 
 ## Catalog extensions and library navigation
 
-Settings groups expand vertically. Artist and album artist credits resolve local profiles independently of playback. Lists above 20 tracks map right-edge drag positions to queue indices, accounting for the detail header.
+Settings groups expand vertically. Album credits display artist names as plain text. Lists above 20 tracks map right-edge drag positions to queue indices, accounting for the detail header.
 
 GitHub Extensions accepts owner/repository and reads openfy.json from HEAD over HTTPS without redirects. A definition such as `{"license":"CC0-1.0","genre":"ambient"}` is limited to 4096 bytes and one to three alphanumeric words for the genre. Only the repository and filter persist. Sources applies the filter to the built-in Archive query. Archive controls licensing and download URLs.
 

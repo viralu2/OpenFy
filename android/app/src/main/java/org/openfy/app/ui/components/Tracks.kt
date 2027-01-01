@@ -81,11 +81,9 @@ fun Favorite(track: Track, enabled: Boolean, toggle: (Track) -> Unit) {
 }
 
 @Composable
-internal fun ArtistName(track: Track, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge) {
-    val visit = org.openfy.app.ui.screens.LocalArtist.current
+internal fun ArtistName(track: Track, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge) {
     Text(track.artist.ifBlank { stringResource(R.string.unknown_artist) },
-        Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.view_artist)) { visit(track.artist) }
-            .padding(vertical = 4.dp),
+        modifier.fillMaxWidth().padding(vertical = 4.dp),
         maxLines = 1, overflow = TextOverflow.Ellipsis,
         color = MaterialTheme.colorScheme.onSurfaceVariant, style = style)
 }
@@ -98,7 +96,7 @@ fun Details(track: Track, modifier: Modifier, active: Boolean, error: Boolean = 
             style = MaterialTheme.typography.titleMedium)
         if (error) Text(stringResource(R.string.playback_failed),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        else ArtistName(track, MaterialTheme.typography.bodySmall)
+        else ArtistName(track, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -142,11 +140,13 @@ fun TrackMenu(nowPlaying: Boolean, track: Track, player: Player?, play: () -> Un
     Box {
         IconButton({ open = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.track_menu)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            val visit = org.openfy.app.ui.screens.LocalArtist.current
-            DropdownMenuItem({ Text(stringResource(R.string.view_artist)) }, {
-                open = false
-                visit(track.artist)
-            })
+            if (nowPlaying) {
+                val visit = org.openfy.app.ui.screens.LocalArtist.current
+                DropdownMenuItem({ Text(stringResource(R.string.view_artist)) }, {
+                    open = false
+                    visit(track.artist)
+                })
+            }
             if (nowPlaying) org.openfy.app.ui.screens.SleepTimer()
             DropdownMenuItem({ Text(stringResource(R.string.play_now)) }, { open = false
                 play()

@@ -179,7 +179,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                                         fontWeight = FontWeight.Bold)
                                     home.leader?.let { artist ->
                                         Text(stringResource(R.string.month_artist, artist.ifBlank { stringResource(R.string.unknown_artist) }),
-                                            Modifier.clickable { visit(artist) }, color = MaterialTheme.colorScheme.primary)
+                                            color = MaterialTheme.colorScheme.primary)
                                     }
                                     Text(stringResource(R.string.month_time, home.minutes / 60, home.minutes % 60))
                                 }

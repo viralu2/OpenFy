@@ -189,7 +189,10 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(track.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
-                    ArtistName(track)
+                    val visit = LocalArtist.current
+                    ArtistName(track, Modifier.clickable(onClickLabel = stringResource(R.string.view_artist)) {
+                        visit(track.artist)
+                    })
                     Text(track.album.ifBlank { stringResource(R.string.unknown_album) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Favorite(track, !model.busy, model::toggleFavorite)
