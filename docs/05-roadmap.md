@@ -32,3 +32,4 @@
   - [x] Library filters, collection details, repeat controls and Now Playing gestures
   - [x] Source providers, CC0 catalog, preview and download indexing
   - [ ] Verify playback gestures and source downloads on Android hardware
+  - [x] Cached artist profiles, synchronized LRC playback, portrait fallback and image cache management

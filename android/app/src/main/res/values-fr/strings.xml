@@ -148,4 +148,11 @@
     <string name="artist_stats">Titres : %1$d  /  Albums : %2$d  /  Écoute : %3$d h %4$d min</string>
     <string name="top_songs">Top titres</string>
     <string name="full_list">Tous les titres</string>
+    <string name="show_cover">Afficher la pochette</string>
+    <string name="show_lyrics">Afficher les paroles</string>
+    <string name="no_synced_lyrics">Aucune parole synchronisée trouvée</string>
+    <string name="storage_cache">Stockage et cache</string>
+    <string name="usage_summary">Total %1$s\nImages %2$s\nTitres gratuits téléchargés %3$s\nBase de données %4$s</string>
+    <string name="clear_images">Vider le cache des images</string>
+    <string name="images_freed">Cache des images vidé · %1$.2f Mo libérés</string>
 </resources>

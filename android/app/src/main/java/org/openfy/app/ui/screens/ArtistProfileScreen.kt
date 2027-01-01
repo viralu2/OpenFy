@@ -48,7 +48,7 @@ internal fun ArtistProfileScreen(
                 Text(name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Cover(songs.firstOrNull { it.cover != null } ?: songs.first(), Modifier.size(152.dp).clip(CircleShape))
+                ArtistInfo(name)
                 Text(stringResource(R.string.artist_stats, songs.size, albums.size, minutes / 60, minutes % 60),
                     Modifier.padding(vertical = 10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

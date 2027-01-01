@@ -70,3 +70,11 @@ Verify preview interruption, transfer failure, duplicate names, folder access an
 ## Display and offline preferences
 
 Private display preferences persist the selected primary color, AMOLED surfaces and offline mode. The activity restores network access policy before composing the library. Offline mode removes source previews and blocks source and update requests. Switching offline disconnects registered HTTP transfers.
+
+## Artist information, lyrics and storage
+
+Online profiles send the artist name through NetworkAccess to Deezer for an exact name match and Wikipedia for an introductory extract. English and French extracts persist separately in private preferences. Coil reads local portraits keyed by artist name and uses them when cover decoding fails. Profiles show gradient initials until a photo loads.
+
+Now Playing reads a sibling file with the same base name and .lrc extension on the IO dispatcher. Each timestamp becomes a sorted millisecond cue. The player position drives highlighting and scrolling after seeks and transitions. Scoped storage may deny access to adjacent text files.
+
+Storage totals include scanner artwork, portraits, Coil disk entries, library.db and its sidecars, and accessible files recorded at download completion since tracking began. Image cleanup targets hash-named covers, portraits and Coil caches. Rescan to restore extracted covers. The snackbar reports the measured disk size difference.

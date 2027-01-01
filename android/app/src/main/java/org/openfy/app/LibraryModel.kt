@@ -111,9 +111,11 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
         progress = 0f
         try {
             val file = withContext(Dispatchers.IO) {
-                app.saveRecording(song, folder) { fraction ->
+                val saved = app.saveRecording(song, folder) { fraction ->
                     progress = fraction
                 }
+                app.getSharedPreferences("downloads", 0).edit().putBoolean(saved.path, true).apply()
+                saved
             }
             if (folder.path !in selected) {
                 selected = (selected + folder.path).toSortedSet()

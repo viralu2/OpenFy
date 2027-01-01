@@ -77,7 +77,7 @@ internal fun SleepTimer() {
 private val secondaryText = Color(0xFFA7A7A7)
 
 @Composable
-private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
             .padding(16.dp),
@@ -174,6 +174,7 @@ internal fun SettingsScreen(folders: () -> Unit, close: () -> Unit) {
                 if (it) checker.dismiss()
             })
         }
+        StorageSection()
         Section(R.string.appearance) {
             Text(stringResource(R.string.accent))
             Selector(listOf(R.string.green, R.string.blue, R.string.purple, R.string.orange),

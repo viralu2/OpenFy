@@ -124,6 +124,7 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
     }
         return
     }
+    var lyrics by remember { mutableStateOf(false) }
     var queue by remember { mutableStateOf(false) }
     if (queue) QueueSheet(player, revision) { queue = false }
     val scale by animateFloatAsState(if (playing) 1f else .93f, spring(stiffness = 240f))
@@ -164,14 +165,19 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(changeView) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse)) }
                 Text(stringResource(R.string.now_playing), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                IconButton({ lyrics = !lyrics }) {
+                    Icon(if (lyrics) Icons.Default.Album else Icons.Default.Mic,
+                        stringResource(if (lyrics) R.string.show_cover else R.string.show_lyrics))
+                }
                 IconButton({ queue = true }) { Icon(Icons.Default.QueueMusic, stringResource(R.string.queue)) }
                 TrackMenu(true, track, player, {
                     player.seekTo(0L)
                     player.play()
                 }, !model.busy, model::toggleFavorite)
             }
-            Cover(track, Modifier.padding(vertical = 18.dp).widthIn(max = 400.dp)
-                .fillMaxWidth().aspectRatio(1f).graphicsLayer { scaleX = scale; scaleY = scale }.align(Alignment.CenterHorizontally))
+            val panel = Modifier.padding(vertical = 18.dp).widthIn(max = 400.dp)
+                .fillMaxWidth().aspectRatio(1f).graphicsLayer { scaleX = scale; scaleY = scale }.align(Alignment.CenterHorizontally)
+            if (lyrics) Lyrics(track.path, position, panel) else Cover(track, panel)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(track.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)

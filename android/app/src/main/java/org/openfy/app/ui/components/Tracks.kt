@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.SubcomposeAsyncImage
+import org.openfy.app.ui.screens.artistId
+import org.openfy.app.ui.screens.artistImages
 import java.io.File
 
 fun clockTime(ms: Long): String {
@@ -39,6 +41,11 @@ fun Cover(track: Track, modifier: Modifier) {
             contentScale = ContentScale.Crop,
             error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.MusicNote, null, Modifier.fillMaxSize(.5f))
+                val cache = androidx.compose.ui.platform.LocalContext.current.cacheDir
+                val portrait = androidx.compose.runtime.remember(track.artist) {
+                    File(artistImages(cache), artistId(track.artist))
+                }
+                coil.compose.AsyncImage(portrait, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } }
         )
     }

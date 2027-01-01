@@ -148,4 +148,11 @@
     <string name="artist_stats">Tracks : %1$d  /  Albums : %2$d  /  Listening : %3$d h %4$d min</string>
     <string name="top_songs">Top tracks</string>
     <string name="full_list">All tracks</string>
+    <string name="show_cover">Show cover</string>
+    <string name="show_lyrics">Show lyrics</string>
+    <string name="no_synced_lyrics">No synchronized lyrics found</string>
+    <string name="storage_cache">Storage and cache</string>
+    <string name="usage_summary">Total %1$s\nImages %2$s\nFree downloads %3$s\nLibrary database %4$s</string>
+    <string name="clear_images">Clear image cache</string>
+    <string name="images_freed">Image cache cleared · %1$.2f MB freed</string>
 </resources>
