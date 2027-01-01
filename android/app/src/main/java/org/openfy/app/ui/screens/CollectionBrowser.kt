@@ -1,6 +1,7 @@
 package org.openfy.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -67,14 +68,15 @@ internal fun CollectionBrowser(
         if (detail == null && (albums || artists || playlists)) {
             if (groups.isEmpty() && !model.busy) Text(stringResource(
                 if (playlists) R.string.empty_lists else R.string.scan_a_folder_to_add_tracks))
-            LazyVerticalGrid(GridCells.Fixed(if (playlists) 1 else 2),
+            LazyVerticalGrid(if (playlists) GridCells.Fixed(1) else GridCells.Adaptive(136.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(vertical = 12.dp)) {
                 items(groups.keys.toList()) { name ->
                     val entries = groups.getValue(name)
                     val art = entries.firstOrNull { it.cover != null } ?: entries.firstOrNull()
-                    Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable { open(name) },
+                    Column(Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)
+                        .clickable { open(name) }.padding(10.dp),
                         horizontalAlignment = if (artists) Alignment.CenterHorizontally else Alignment.Start) {
                         if (!playlists && art != null) Cover(art, Modifier.fillMaxWidth().aspectRatio(1f)
                             .clip(if (artists) CircleShape else RoundedCornerShape(16.dp)))
@@ -111,7 +113,7 @@ internal fun CollectionBrowser(
                     val art = songs.firstOrNull { it.cover != null } ?: songs.firstOrNull()
                     if (art != null) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Cover(art, Modifier.padding(vertical = 12.dp).size(208.dp)
-                            .clip(if (artists) CircleShape else RoundedCornerShape(18.dp)))
+                            .clip(if (artists) CircleShape else RoundedCornerShape(16.dp)))
                         Text(stringResource(R.string.summary_tracks, songs.size, clockTime(songs.sumOf { it.durationMs ?: 0L })))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button({ start(0, false) }, enabled = player != null) {

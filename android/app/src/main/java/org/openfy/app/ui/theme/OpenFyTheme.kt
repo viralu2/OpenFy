@@ -46,6 +46,8 @@ fun OpenFyTheme(content: @Composable () -> Unit) {
     val colors = darkColorScheme(
         background = if (display.amoled) Color.Black else Color(0xff121212),
         surface = if (display.amoled) Color.Black else Color(0xff181818),
+        surfaceContainerHigh = if (display.amoled) Color(0xff181818) else Color(0xff282828),
+        surfaceContainerLow = if (display.amoled) Color.Black else Color(0xff181818),
         primary = accent,
         secondary = accent,
         surfaceTint = accent,

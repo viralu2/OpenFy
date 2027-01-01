@@ -39,7 +39,7 @@ The queue uses playlist indices so duplicate tracks can be edited independently.
 
 ## Settings and sound
 
-Home and Library open Settings. Private audio preferences store the language, fade duration, effect switch, preset, bass, treble and five band levels. Compose uses a configuration context for the selected language. The empty language tag follows the system. English resources are the default and French uses values-fr.
+The shared Scaffold hosts Home, Sources, Library and Settings above a persistent mini-player and navigation bar. Home and Library share inline search. Settings expands playback, appearance, storage and about groups. Library grids adapt to available width. Full playback overlays the shell. Private audio preferences store the language, fade duration, effect switch, preset, bass, treble and five band levels. Compose uses a configuration context for the selected language. The empty language tag follows the system. English resources are the default and French uses values-fr.
 
 With crossfade disabled, Media3 advances normally. For a 1–12 second fade the service prepares the next item at zero volume and ramps both decks against the outgoing position. Each track contributes at most half its duration. Repeat-one and unknown durations use normal playback. Queue changes, seeks and manual pauses cancel the overlap. At handoff the service restores queue indices and shuffle order around the incoming item, transfers focus and the session, and records playback history.
 

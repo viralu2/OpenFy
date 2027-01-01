@@ -26,8 +26,7 @@ import org.openfy.app.musicSources
 internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
     if (org.openfy.app.ui.theme.LocalDisplay.current.offline) {
         BackHandler(onBack = close)
-        Column(Modifier.safeDrawingPadding().padding(16.dp)) {
-            TextButton(close) { Text(stringResource(R.string.back)) }
+        Column(Modifier.padding(vertical = 16.dp)) {
             Text(stringResource(R.string.offline_active))
         }
         return
@@ -103,10 +102,10 @@ internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
         if (player == null) preview = null
     }
     val links = LocalUriHandler.current
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize()) {
+        if (release != null) Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(back) { Icon(Icons.Default.ChevronLeft, stringResource(R.string.back)) }
-            Text(stringResource(R.string.sources), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.back), style = MaterialTheme.typography.titleLarge)
         }
         Text(stringResource(R.string.rights), style = MaterialTheme.typography.bodySmall)
         if (release == null) {

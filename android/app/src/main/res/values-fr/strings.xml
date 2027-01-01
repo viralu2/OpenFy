@@ -111,7 +111,7 @@
     <string name="song_count">Titres · %1$d</string>
     <string name="summary_tracks">Titres · %1$d  ·  %2$s</string>
     <string name="shuffle_tracks">Aléatoire</string>
-    <string name="sources">Extensions et sources</string>
+    <string name="sources">Explorer</string>
     <string name="archive_name">Internet Archive · Netlabels</string>
     <string name="rights">Seules les publications signalées CC0 par la personne qui les a mises en ligne sont proposées. Vérifiez les droits avant tout téléchargement ou partage. La lecture et les téléchargements utilisent des données.</string>
     <string name="active_source">Active</string>
@@ -155,4 +155,12 @@
     <string name="usage_summary">Total %1$s\nImages %2$s\nTitres gratuits téléchargés %3$s\nBase de données %4$s</string>
     <string name="clear_images">Vider le cache des images</string>
     <string name="images_freed">Cache des images vidé · %1$.2f Mo libérés</string>
+    <string name="audio_group">Lecture &amp; audio</string>
+    <string name="look_group">Apparence &amp; thèmes</string>
+    <string name="storage_group">Stockage &amp; connexion</string>
+    <string name="about_group">À propos</string>
+    <string name="audio_hint">Fondu enchaîné, minuterie et égaliseur</string>
+    <string name="look_hint">Couleur, écran AMOLED et langue</string>
+    <string name="storage_hint">Dossiers musicaux, mode hors ligne et cache</string>
+    <string name="about_hint">Version et mises à jour</string>
 </resources>

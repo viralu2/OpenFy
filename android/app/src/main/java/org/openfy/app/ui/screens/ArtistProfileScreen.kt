@@ -72,9 +72,9 @@ internal fun ArtistProfileScreen(
                 items(albums.size) { index ->
                     val key = albums.keys.elementAt(index)
                     val entries = albums.getValue(key)
-                    Column(Modifier.width(128.dp).clickable { album(key) }) {
+                    Column(Modifier.width(136.dp).clickable { album(key) }) {
                         Cover(entries.firstOrNull { it.cover != null } ?: entries.first(),
-                            Modifier.size(128.dp).clip(RoundedCornerShape(14.dp)))
+                            Modifier.size(136.dp).clip(RoundedCornerShape(16.dp)))
                         Text(entries.first().album.ifBlank { stringResource(R.string.unknown_album) }, maxLines = 2)
                     }
                 }

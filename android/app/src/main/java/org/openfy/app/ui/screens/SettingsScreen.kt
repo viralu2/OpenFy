@@ -2,7 +2,7 @@ package org.openfy.app.ui.screens
 
 import android.content.res.Configuration
 import android.view.ContextThemeWrapper
-import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,8 +13,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -77,15 +77,29 @@ internal fun SleepTimer() {
 private val secondaryText = Color(0xFFA7A7A7)
 
 @Composable
-internal fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        content()
+private fun SettingsGroup(title: Int, hint: Int, icon: ImageVector, content: @Composable ColumnScope.() -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))) {
+        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(title), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(hint), color = secondaryText, style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null)
+        }
+        androidx.compose.animation.AnimatedVisibility(open) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        }
     }
+}
+
+@Composable
+internal fun Section(title: Int, content: @Composable () -> Unit) {
+    Text(stringResource(title), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+    content()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,8 +159,7 @@ private fun Selector(labels: List<Int>, selected: Int, enabled: Boolean = true, 
 }
 
 @Composable
-internal fun SettingsScreen(folders: () -> Unit, close: () -> Unit) {
-    BackHandler(onBack = close)
+internal fun SettingsScreen(folders: () -> Unit) {
     val context = LocalContext.current
     val prefs = context.audioPreferences()
     val checker = viewModel<UpdateChecker>()
@@ -159,81 +172,83 @@ internal fun SettingsScreen(folders: () -> Unit, close: () -> Unit) {
         editor.apply()
         revision++
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-            Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
-        }
         val display = org.openfy.app.ui.theme.LocalDisplay.current
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.offline_mode), Modifier.weight(1f))
-            Switch(display.offline, {
-                display.changeOffline(it)
-                if (it) checker.dismiss()
-            })
-        }
-        StorageSection()
-        Section(R.string.appearance) {
-            Text(stringResource(R.string.accent))
-            Selector(listOf(R.string.green, R.string.blue, R.string.purple, R.string.orange),
-                display.accent, choose = display::changeAccent)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.amoled), Modifier.weight(1f))
-                Switch(display.amoled, display::changeBlack)
+        SettingsGroup(R.string.audio_group, R.string.audio_hint, Icons.Default.Equalizer) {
+            Section(R.string.playback) {
+                SleepTimer()
+                val fade = value("fade")
+                val duration = if (fade == 0) stringResource(R.string.off) else stringResource(R.string.seconds, fade)
+                SettingSlider(stringResource(R.string.crossfade), fade, duration, 0f..12f) { adjust("fade", it) }
+            }
+            Section(R.string.sound) {
+                val enabled = prefs.getBoolean("enabled", false)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.enable_effects), Modifier.weight(1f))
+                    Switch(enabled, {
+                        prefs.edit().putBoolean("enabled", it).apply()
+                        revision++
+                    })
+                }
+                Selector(presets.map { it.label } + R.string.custom, value("preset"), enabled) { index ->
+                    val editor = prefs.edit().putInt("preset", index)
+                    presets.getOrNull(index)?.let { preset ->
+                        editor.putInt("bass", preset.bass).putInt("treble", preset.treble)
+                        preset.bands.forEachIndexed { i, db -> editor.putInt("band$i", db) }
+                    }
+                    editor.apply()
+                    revision++
+                }
+                for (key in listOf("bass", "treble")) {
+                    val label = if (key == "bass") R.string.bass else R.string.treble
+                    SettingSlider(stringResource(label), value(key), "${value(key)}%", 0f..100f, enabled) {
+                        adjust(key, it)
+                    }
+                }
+                HorizontalDivider(color = Color(0xFF282828))
+                Column {
+                    listOf(60, 230, 910, 3600, 14000).forEachIndexed { index, hz ->
+                        val key = "band$index"
+                        val db = value(key)
+                        val gain = if (db > 0) "+$db" else db.toString()
+                        SettingSlider("$hz Hz", db, "$gain dB", -12f..12f, enabled) { adjust(key, it) }
+                    }
+                }
             }
         }
-        Section(R.string.playback) {
-            TextButton(folders) { Text(stringResource(R.string.music_folders)) }
-            SleepTimer()
-            val fade = value("fade")
-            val duration = if (fade == 0) stringResource(R.string.off) else stringResource(R.string.seconds, fade)
-            SettingSlider(stringResource(R.string.crossfade), fade, duration, 0f..12f) { adjust("fade", it) }
+        SettingsGroup(R.string.look_group, R.string.look_hint, Icons.Default.Palette) {
+            Section(R.string.appearance) {
+                Text(stringResource(R.string.accent))
+                Selector(listOf(R.string.green, R.string.blue, R.string.purple, R.string.orange),
+                    display.accent, choose = display::changeAccent)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.amoled), Modifier.weight(1f))
+                    Switch(display.amoled, display::changeBlack)
+                }
+            }
+            Section(R.string.language) {
+                val choice = language.current
+                val tags = listOf("", "fr", "en")
+                Selector(listOf(R.string.system, R.string.french, R.string.english), tags.indexOf(choice.value).coerceAtLeast(0)) {
+                    choice.value = tags[it]
+                    prefs.edit().putString("locale", tags[it]).apply()
+                }
+            }
         }
-        Section(R.string.sound) {
-            val enabled = prefs.getBoolean("enabled", false)
+        SettingsGroup(R.string.storage_group, R.string.storage_hint, Icons.Default.Storage) {
+            TextButton(folders) { Text(stringResource(R.string.music_folders)) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.enable_effects), Modifier.weight(1f))
-                Switch(enabled, {
-                    prefs.edit().putBoolean("enabled", it).apply()
-                    revision++
+                Text(stringResource(R.string.offline_mode), Modifier.weight(1f))
+                Switch(display.offline, {
+                    display.changeOffline(it)
+                    if (it) checker.dismiss()
                 })
             }
-            Selector(presets.map { it.label } + R.string.custom, value("preset"), enabled) { index ->
-                val editor = prefs.edit().putInt("preset", index)
-                presets.getOrNull(index)?.let { preset ->
-                    editor.putInt("bass", preset.bass).putInt("treble", preset.treble)
-                    preset.bands.forEachIndexed { i, db -> editor.putInt("band$i", db) }
-                }
-                editor.apply()
-                revision++
-            }
-            for (key in listOf("bass", "treble")) {
-                val label = if (key == "bass") R.string.bass else R.string.treble
-                SettingSlider(stringResource(label), value(key), "${value(key)}%", 0f..100f, enabled) {
-                    adjust(key, it)
-                }
-            }
-            HorizontalDivider(color = Color(0xFF282828))
-            Column {
-                listOf(60, 230, 910, 3600, 14000).forEachIndexed { index, hz ->
-                    val key = "band$index"
-                    val db = value(key)
-                    val gain = if (db > 0) "+$db" else db.toString()
-                    SettingSlider("$hz Hz", db, "$gain dB", -12f..12f, enabled) { adjust(key, it) }
-                }
-            }
+            StorageSection()
         }
-        Section(R.string.language) {
-            val choice = language.current
-            val tags = listOf("", "fr", "en")
-            Selector(listOf(R.string.system, R.string.french, R.string.english), tags.indexOf(choice.value).coerceAtLeast(0)) {
-                choice.value = tags[it]
-                prefs.edit().putString("locale", tags[it]).apply()
-            }
-        }
-        Section(R.string.updates_and_about) {
+        SettingsGroup(R.string.about_group, R.string.about_hint, Icons.Default.Info) {
             val version = remember(context) {
                 context.packageManager.getPackageInfo(context.packageName, 0).versionName
             }

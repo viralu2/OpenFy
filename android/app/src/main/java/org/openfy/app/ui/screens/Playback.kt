@@ -62,12 +62,12 @@ private fun PlayButton(player: Player, playing: Boolean, large: Boolean = false)
     if (large) FilledIconButton(action, Modifier.size(68.dp), colors = IconButtonDefaults.filledIconButtonColors(
         containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.Black)) {
         Icon(icon, label, Modifier.size(40.dp))
-    } else IconButton(action) { Icon(icon, label) }
+    } else IconButton(action, Modifier.size(48.dp)) { Icon(icon, label) }
 }
 
 @Composable
 private fun Next(player: Player, enabled: Boolean) {
-    IconButton({ player.seekToNextMediaItem() }, enabled = enabled) {
+    IconButton({ player.seekToNextMediaItem() }, Modifier.size(48.dp), enabled = enabled) {
         Icon(Icons.Default.SkipNext, stringResource(R.string.next), Modifier.size(30.dp))
     }
 }
@@ -101,18 +101,20 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
     if (!full) {
         var offset by remember(player) { mutableFloatStateOf(0f) }
         val threshold = with(LocalDensity.current) { 56.dp.toPx() }
-        val swipe = rememberDraggableState { offset += it }
+        val slide by animateFloatAsState(offset, spring(stiffness = 750f))
+        val swipe = rememberDraggableState { offset = (offset + it).coerceIn(-threshold * 2, threshold * 2) }
         Surface(Modifier.padding(horizontal = 8.dp).draggable(
             state = swipe, orientation = Orientation.Horizontal,
             onDragStarted = { offset = 0f },
-            onDragStopped = {
-                if (offset < -threshold && player.hasNextMediaItem()) player.seekToNextMediaItem()
-                if (offset > threshold && player.hasPreviousMediaItem()) player.seekToPreviousMediaItem()
+            onDragStopped = { velocity ->
+                if ((offset < -threshold || offset < 0 && velocity < -threshold * 12) && player.hasNextMediaItem()) player.seekToNextMediaItem()
+                if ((offset > threshold || offset > 0 && velocity > threshold * 12) && player.hasPreviousMediaItem()) player.seekToPreviousMediaItem()
+                offset = 0f
             }
         ).clickable(onClick = changeView),
-        shape = RoundedCornerShape(12.dp)) {
+        color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(16.dp)) {
         Column {
-            Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().graphicsLayer { translationX = slide }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cover(track, Modifier.size(46.dp))
                 Details(track, Modifier.weight(1f).padding(start = 8.dp), false, player.playerError != null)
                 Favorite(track, !model.busy, model::toggleFavorite)
@@ -149,7 +151,8 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (pull == 0f) return Velocity.Zero
-                if (pull >= limit || available.y > limit * 8) dismiss() else pull = 0f
+                if (pull >= limit || available.y > limit * 8) dismiss()
+                pull = 0f
                 return available
             }
         }
@@ -216,10 +219,10 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
 private fun Controls(player: Player, playing: Boolean, next: Boolean, repeat: Int, shuffle: Boolean) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        IconButton({ player.shuffleModeEnabled = !shuffle }) {
+        IconButton({ player.shuffleModeEnabled = !shuffle }, Modifier.size(48.dp)) {
             ModeIcon(Icons.Default.Shuffle, if (shuffle) stringResource(R.string.disable_shuffle) else stringResource(R.string.enable_shuffle), shuffle)
         }
-        IconButton({ player.seekToPrevious() }) {
+        IconButton({ player.seekToPrevious() }, Modifier.size(48.dp)) {
             Icon(Icons.Default.SkipPrevious, stringResource(R.string.previous), Modifier.size(30.dp))
         }
         PlayButton(player, playing, true)
@@ -230,7 +233,7 @@ private fun Controls(player: Player, playing: Boolean, next: Boolean, repeat: In
                 Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                 else -> Player.REPEAT_MODE_OFF
             }
-        }) {
+        }, Modifier.size(48.dp)) {
             ModeIcon(if (repeat == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                 when (repeat) {
                     Player.REPEAT_MODE_OFF -> stringResource(R.string.repeat_all)

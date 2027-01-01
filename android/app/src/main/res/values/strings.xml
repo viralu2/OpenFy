@@ -111,7 +111,7 @@
     <string name="song_count">Tracks · %1$d</string>
     <string name="summary_tracks">Tracks · %1$d  ·  %2$s</string>
     <string name="shuffle_tracks">Shuffle</string>
-    <string name="sources">Extensions &amp; Sources</string>
+    <string name="sources">Sources</string>
     <string name="archive_name">Internet Archive · Netlabels</string>
     <string name="rights">Only releases marked CC0 by the uploader are listed. Check rights before saving or sharing. Streaming and downloads use data.</string>
     <string name="active_source">Active</string>
@@ -155,4 +155,12 @@
     <string name="usage_summary">Total %1$s\nImages %2$s\nFree downloads %3$s\nLibrary database %4$s</string>
     <string name="clear_images">Clear image cache</string>
     <string name="images_freed">Image cache cleared · %1$.2f MB freed</string>
+    <string name="audio_group">Playback &amp; audio</string>
+    <string name="look_group">Appearance &amp; themes</string>
+    <string name="storage_group">Storage &amp; connection</string>
+    <string name="about_group">About</string>
+    <string name="audio_hint">Crossfade, sleep timer and equalizer</string>
+    <string name="look_hint">Accent color, AMOLED and language</string>
+    <string name="storage_hint">Music folders, offline mode and cache</string>
+    <string name="about_hint">Version and updates</string>
 </resources>

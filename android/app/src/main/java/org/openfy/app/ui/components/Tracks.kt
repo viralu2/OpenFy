@@ -32,7 +32,7 @@ fun clockTime(ms: Long): String {
 
 @Composable
 fun Cover(track: Track, modifier: Modifier) {
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xff303733)),
+    Box(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xff303733)),
         contentAlignment = Alignment.Center) {
         SubcomposeAsyncImage(
             model = track.cover?.let { File(it) },
@@ -53,7 +53,7 @@ fun Cover(track: Track, modifier: Modifier) {
 
 @Composable
 fun Favorite(track: Track, enabled: Boolean, toggle: (Track) -> Unit) {
-    IconButton(onClick = { toggle(track) }, enabled = enabled) {
+    IconButton(onClick = { toggle(track) }, Modifier.size(48.dp), enabled = enabled) {
         Icon(if (track.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
             if (track.favorite) stringResource(R.string.remove_from_favorites) else stringResource(R.string.add_to_favorites),
             tint = if (track.favorite) MaterialTheme.colorScheme.primary else LocalContentColor.current)
@@ -91,10 +91,10 @@ fun Quality(track: Track) {
 fun TrackRow(track: Track, active: Boolean, player: Player?, play: () -> Unit,
              editable: Boolean, toggle: (Track) -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-        .background(MaterialTheme.colorScheme.surface)
+        .background(if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
         .clickable(enabled = player != null, onClick = play).padding(start = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Cover(track, Modifier.size(58.dp))
+        Cover(track, Modifier.size(52.dp))
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Details(track, Modifier.fillMaxWidth(), active)
             Quality(track)
