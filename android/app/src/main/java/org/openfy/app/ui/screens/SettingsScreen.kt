@@ -5,6 +5,13 @@ import android.view.ContextThemeWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,22 +50,66 @@ internal fun LocalizedContent(content: @Composable () -> Unit) {
         LocalContext provides localized, content = content)
 }
 
+private val secondaryText = Color(0xFFA7A7A7)
+
 @Composable
-private fun Section(title: Int) {
-    HorizontalDivider(Modifier.padding(vertical = 18.dp))
-    Text(stringResource(title), style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 12.dp))
+private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        content()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingSlider(
+    label: String,
+    amount: Int,
+    display: String,
+    range: ClosedFloatingPointRange<Float>,
+    enabled: Boolean = true,
+    change: (Int) -> Unit
+) {
+    val green = MaterialTheme.colorScheme.primary
+    Row(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.45f),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(0.35f), color = secondaryText, style = MaterialTheme.typography.bodySmall)
+        Slider(
+            value = amount.toFloat().coerceIn(range),
+            onValueChange = { change(it.roundToInt()) },
+            modifier = Modifier.weight(0.65f).semantics {
+                contentDescription = label
+                stateDescription = display
+            },
+            enabled = enabled,
+            valueRange = range,
+            steps = (range.endInclusive - range.start).toInt() - 1,
+            thumb = { Box(Modifier.size(16.dp).background(Color.White, CircleShape)) },
+            track = { state ->
+                val fraction = (state.value - range.start) / (range.endInclusive - range.start)
+                Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xFF3E3E3E), CircleShape)) {
+                    Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(green, CircleShape))
+                }
+            }
+        )
+        Text(display, Modifier.widthIn(min = 60.dp), textAlign = TextAlign.End,
+            style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable
-private fun Selector(labels: List<Int>, selected: Int, choose: (Int) -> Unit) {
+private fun Selector(labels: List<Int>, selected: Int, enabled: Boolean = true, choose: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton({ open = true }) {
-            Text(stringResource(labels[selected]))
+        OutlinedButton({ open = true }, enabled = enabled) {
+            Text(stringResource(labels[selected.coerceIn(labels.indices)]))
             Icon(Icons.Default.KeyboardArrowDown, null)
         }
-        DropdownMenu(open, { open = false }) {
+        DropdownMenu(open && enabled, { open = false }) {
             labels.forEachIndexed { index, label ->
                 DropdownMenuItem({ Text(stringResource(label)) }, {
                     open = false
@@ -84,52 +135,66 @@ internal fun SettingsScreen(close: () -> Unit) {
         editor.apply()
         revision++
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
         }
-        Section(R.string.playback)
-        val fade = value("fade")
-        val duration = if (fade == 0) stringResource(R.string.off) else stringResource(R.string.seconds, fade)
-        Text(stringResource(R.string.crossfade) + " · " + duration)
-        Slider(fade.toFloat(), { adjust("fade", it.roundToInt()) }, valueRange = 0f..12f, steps = 11)
-        Section(R.string.sound)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.enable_effects), Modifier.weight(1f))
-            Switch(prefs.getBoolean("enabled", false), {
-                prefs.edit().putBoolean("enabled", it).apply()
-                revision++
-            })
+        Section(R.string.playback) {
+            val fade = value("fade")
+            val duration = if (fade == 0) stringResource(R.string.off) else stringResource(R.string.seconds, fade)
+            SettingSlider(stringResource(R.string.crossfade), fade, duration, 0f..12f) { adjust("fade", it) }
         }
-        Selector(presets.map { it.label } + R.string.custom, value("preset")) { index ->
-            val editor = prefs.edit().putInt("preset", index)
-            presets.getOrNull(index)?.let { preset ->
-                editor.putInt("bass", preset.bass).putInt("treble", preset.treble)
-                preset.bands.forEachIndexed { i, db -> editor.putInt("band$i", db) }
+        Section(R.string.sound) {
+            val enabled = prefs.getBoolean("enabled", false)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.enable_effects), Modifier.weight(1f))
+                Switch(enabled, {
+                    prefs.edit().putBoolean("enabled", it).apply()
+                    revision++
+                })
             }
-            editor.apply()
-            revision++
+            Selector(presets.map { it.label } + R.string.custom, value("preset"), enabled) { index ->
+                val editor = prefs.edit().putInt("preset", index)
+                presets.getOrNull(index)?.let { preset ->
+                    editor.putInt("bass", preset.bass).putInt("treble", preset.treble)
+                    preset.bands.forEachIndexed { i, db -> editor.putInt("band$i", db) }
+                }
+                editor.apply()
+                revision++
+            }
+            for (key in listOf("bass", "treble")) {
+                val label = if (key == "bass") R.string.bass else R.string.treble
+                SettingSlider(stringResource(label), value(key), "${value(key)}%", 0f..100f, enabled) {
+                    adjust(key, it)
+                }
+            }
+            HorizontalDivider(color = Color(0xFF282828))
+            Column {
+                listOf(60, 230, 910, 3600, 14000).forEachIndexed { index, hz ->
+                    val key = "band$index"
+                    val db = value(key)
+                    val gain = if (db > 0) "+$db" else db.toString()
+                    SettingSlider("$hz Hz", db, "$gain dB", -12f..12f, enabled) { adjust(key, it) }
+                }
+            }
         }
-        for (key in listOf("bass", "treble")) {
-            val label = if (key == "bass") R.string.bass else R.string.treble
-            Text(stringResource(label) + " · " + value(key) + "%")
-            Slider(value(key).toFloat(), { adjust(key, it.roundToInt()) }, valueRange = 0f..100f)
+        Section(R.string.language) {
+            val choice = language.current
+            val tags = listOf("", "fr", "en")
+            Selector(listOf(R.string.system, R.string.french, R.string.english), tags.indexOf(choice.value).coerceAtLeast(0)) {
+                choice.value = tags[it]
+                prefs.edit().putString("locale", tags[it]).apply()
+            }
         }
-        listOf(60, 230, 910, 3600, 14000).forEachIndexed { i, hz ->
-            val key = "band$i"
-            Text("$hz Hz   ${value(key)} dB")
-            Slider(value(key).toFloat(), { adjust(key, it.roundToInt()) }, valueRange = -12f..12f, steps = 23)
+        Section(R.string.updates_and_about) {
+            val version = remember(context) {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName
+            }
+            Text("OpenFy $version", color = secondaryText)
+            TextButton({ checker.checkRelease(false) }) { Text(stringResource(R.string.check_for_updates)) }
         }
-        Section(R.string.language)
-        val choice = language.current
-        val tags = listOf("", "fr", "en")
-        Selector(listOf(R.string.system, R.string.french, R.string.english), tags.indexOf(choice.value)) {
-            choice.value = tags[it]
-            prefs.edit().putString("locale", tags[it]).apply()
-        }
-        Section(R.string.updates_and_about)
-        Text("OpenFy " + context.packageManager.getPackageInfo(context.packageName, 0).versionName)
-        TextButton({ checker.checkRelease(false) }) { Text(stringResource(R.string.check_for_updates)) }
     }
 }
