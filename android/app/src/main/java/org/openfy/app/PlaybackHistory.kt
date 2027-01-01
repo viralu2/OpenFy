@@ -19,6 +19,10 @@ internal class PlaybackHistory(context: Context) : Player.Listener {
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
+        record(player)
+    }
+
+    fun record(player: Player) {
         if (counted || !player.isPlaying) return
         val id = player.currentMediaItem?.mediaId ?: return
         counted = true

@@ -29,13 +29,21 @@ Playlist IDs are ordered. removeTrack uses a zero-based position. importPlaylist
 
 ## Playback and Compose
 
-OpenFyMediaService owns ExoPlayer and the MediaSession. MainActivity connects its MediaController from onStart to onStop. Media3 supplies the notification and system transport controls. [Background playback](https://developer.android.com/media/media3/session/background-playback)
+OpenFyMediaService owns two ExoPlayer instances and one MediaSession. MainActivity connects its MediaController from onStart to onStop. Media3 supplies the notification and system transport controls. [Background playback](https://developer.android.com/media/media3/session/background-playback)
 
 PlaybackHistory records a play once per item transition once playback is active, including background playback. Pause and resume share a count. Private preferences store counts by library ID and the last 30 distinct IDs. Home resolves up to ten available tracks per section. Selecting a row starts its section at the selected index. Search filters title, artist and album in memory. Favorites use the Rust library.
 
 The Compose theme supplies a white foreground outside Scaffold. Now Playing tints the dark background with 25% of the dominant color from a small software bitmap. Missing artwork uses a fixed dark fallback. The slider seeks on release. Swipe left on the mini-player to advance and right to go back.
 
 The queue uses playlist indices so duplicate tracks can be edited independently. The current item stays available during edits. Clear upcoming removes entries after the current index. Shuffle changes traversal order. Play next switches to linear order to honor the requested insertion.
+
+## Settings and sound
+
+Home and Library open Settings. Private audio preferences store the language, fade duration, effect switch, preset, bass, treble and five band levels. Compose uses a configuration context for the selected language. The empty language tag follows the system. English resources are the default and French uses values-fr.
+
+With crossfade disabled, Media3 advances normally. For a 1–12 second fade the service prepares the next item at zero volume and ramps both decks against the outgoing position. Each track contributes at most half its duration. Repeat-one and unknown durations use normal playback. Queue changes, seeks and manual pauses cancel the overlap. At handoff the service restores queue indices and shuffle order around the incoming item, transfers focus and the session, and records playback history.
+
+Both decks request the same generated audio session ID. Equalizer levels map to device bands within hardware limits. BassBoost and Virtualizer are optional. Unsupported effects fail independently.
 
 ## Device checks
 

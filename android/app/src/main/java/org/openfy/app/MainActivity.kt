@@ -9,6 +9,7 @@ import androidx.activity.viewModels
 import androidx.activity.enableEdgeToEdge
 import org.openfy.app.ui.theme.OpenFyTheme
 import org.openfy.app.ui.screens.LibraryScreen
+import org.openfy.app.ui.screens.LocalizedContent
 import androidx.compose.runtime.*
 import androidx.media3.common.*
 import androidx.media3.session.MediaController
@@ -24,7 +25,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { OpenFyTheme { LibraryScreen(model, controller) } }
+        setContent { LocalizedContent { OpenFyTheme { LibraryScreen(model, controller) } } }
     }
 
     override fun onStart() {
@@ -37,7 +38,7 @@ class MainActivity : ComponentActivity() {
                 try {
                     controller = future.get()
                 } catch (e: Exception) {
-                    model.message = "Service audio indisponible"
+                    model.message = R.string.audio_service_unavailable
                 }
             }
         }, androidx.core.content.ContextCompat.getMainExecutor(this))

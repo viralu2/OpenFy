@@ -1,5 +1,8 @@
 package org.openfy.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import org.openfy.app.R
+
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -288,7 +291,7 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
                 if (update != null) Badge(containerColor = Color(0xFF1DB954))
             }) {
                 Icon(Icons.Default.SystemUpdate,
-                    if (update == null) "Rechercher une mise à jour" else "Mise à jour disponible",
+                    if (update == null) stringResource(R.string.check_for_updates) else stringResource(R.string.update_available),
                     Modifier.size(22.dp))
             }
         }
@@ -296,7 +299,7 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
     if (stage == Stage.Hidden) return
     AlertDialog(
         onDismissRequest = checker::dismiss,
-        title = { Text("Mise à jour d’OpenFy") },
+        title = { Text(stringResource(R.string.openfy_update)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (update != null) {
@@ -305,16 +308,16 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 when (stage) {
-                    Stage.Checking -> Text("Recherche en cours…")
-                    Stage.Checked -> Text("Aucune mise à jour détectée.")
+                    Stage.Checking -> Text(stringResource(R.string.checking))
+                    Stage.Checked -> Text(stringResource(R.string.no_updates_found))
                     Stage.Download -> {
                         val percent = checker.percent
                         if (percent < 0) LinearProgressIndicator()
-                        else Text("Téléchargement : $percent %")
+                        else Text(stringResource(R.string.downloading, percent))
                     }
-                    Stage.Permission -> Text("Autorisez OpenFy à installer des applications dans les paramètres, puis revenez et appuyez sur « Installer ».")
-                    Stage.Failed -> Text("Impossible de terminer la mise à jour. Essayez depuis GitHub.")
-                    Stage.Offer -> if (update?.apk == null) Text("Aucun APK disponible dans l’application. Consultez la version sur GitHub.")
+                    Stage.Permission -> Text(stringResource(R.string.allow_openfy_to_install_apps_in_settings_then_return_and_tap_install))
+                    Stage.Failed -> Text(stringResource(R.string.update_failed_try_github))
+                    Stage.Offer -> if (update?.apk == null) Text(stringResource(R.string.no_apk_available_in_the_app_view_the_release_on_github))
                     else -> Unit
                 }
             }
@@ -322,23 +325,23 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
         confirmButton = {
             when {
                 stage == Stage.Permission -> {
-                    TextButton({ checker.external(context, true) }) { Text("Paramètres") }
-                    TextButton({ checker.install(context) }) { Text("Installer") }
+                    TextButton({ checker.external(context, true) }) { Text(stringResource(R.string.settings)) }
+                    TextButton({ checker.install(context) }) { Text(stringResource(R.string.install)) }
                 }
                 stage == Stage.Failed || (stage == Stage.Offer && update?.apk == null) ->
-                    TextButton({ checker.external(context, false) }) { Text("Ouvrir sur GitHub") }
+                    TextButton({ checker.external(context, false) }) { Text(stringResource(R.string.open_on_github)) }
                 stage == Stage.Offer ->
-                    TextButton({ checker.start(context) }) { Text("Mettre à jour") }
+                    TextButton({ checker.start(context) }) { Text(stringResource(R.string.update)) }
                 else -> Unit
             }
         },
         dismissButton = {
             if (stage == Stage.Offer) {
-                TextButton(checker::ignore) { Text("Ignorer") }
-                TextButton({ checker.checkRelease(false) }) { Text("Revérifier") }
+                TextButton(checker::ignore) { Text(stringResource(R.string.ignore)) }
+                TextButton({ checker.checkRelease(false) }) { Text(stringResource(R.string.check_again)) }
             }
             if (stage != Stage.Download) {
-                TextButton(checker::dismiss) { Text(if (update == null) "Fermer" else "Plus tard") }
+                TextButton(checker::dismiss) { Text(if (update == null) stringResource(R.string.close) else stringResource(R.string.later)) }
             }
         }
     )

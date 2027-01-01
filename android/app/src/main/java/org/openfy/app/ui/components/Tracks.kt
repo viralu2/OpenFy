@@ -1,5 +1,8 @@
 package org.openfy.app.ui.components
 
+import androidx.compose.ui.res.stringResource
+import org.openfy.app.R
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,7 +48,7 @@ fun Cover(track: Track, modifier: Modifier) {
 fun Favorite(track: Track, enabled: Boolean, toggle: (Track) -> Unit) {
     IconButton(onClick = { toggle(track) }, enabled = enabled) {
         Icon(if (track.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-            if (track.favorite) "Remove from favorites" else "Add to favorites",
+            if (track.favorite) stringResource(R.string.remove_from_favorites) else stringResource(R.string.add_to_favorites),
             tint = if (track.favorite) MaterialTheme.colorScheme.primary else LocalContentColor.current)
     }
 }
@@ -56,7 +59,7 @@ fun Details(track: Track, modifier: Modifier, active: Boolean, error: Boolean = 
         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = if (active) MaterialTheme.colorScheme.primary else Color.White,
             style = MaterialTheme.typography.titleMedium)
-        Text(if (error) "Playback failed" else track.artist.ifBlank { "Unknown artist" },
+        Text(if (error) stringResource(R.string.playback_failed) else track.artist.ifBlank { stringResource(R.string.unknown_artist) },
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
@@ -100,12 +103,12 @@ fun TrackMenu(track: Track, player: Player?, play: () -> Unit, editable: Boolean
     var open by remember(track.id) { mutableStateOf(false) }
     var details by remember(track.id) { mutableStateOf(false) }
     Box {
-        IconButton({ open = true }) { Icon(Icons.Default.MoreVert, "Track menu") }
+        IconButton({ open = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.track_menu)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem({ Text("Play now") }, { open = false
+            DropdownMenuItem({ Text(stringResource(R.string.play_now)) }, { open = false
                 play()
             }, enabled = player != null)
-            DropdownMenuItem({ Text("Play next") }, {
+            DropdownMenuItem({ Text(stringResource(R.string.play_next)) }, {
                 open = false
                 player?.apply {
                     if (mediaItemCount == 0) play() else {
@@ -114,17 +117,17 @@ fun TrackMenu(track: Track, player: Player?, play: () -> Unit, editable: Boolean
                     }
                 }
             }, enabled = player != null)
-            DropdownMenuItem({ Text("Add to queue") }, {
+            DropdownMenuItem({ Text(stringResource(R.string.add_to_queue)) }, {
                 open = false
                 player?.apply {
                     if (mediaItemCount == 0) play() else addMediaItem(track.item())
                 }
             }, enabled = player != null)
-            DropdownMenuItem({ Text(if (track.favorite) "Remove from favorites" else "Add to favorites") }, {
+            DropdownMenuItem({ Text(if (track.favorite) stringResource(R.string.remove_from_favorites) else stringResource(R.string.add_to_favorites)) }, {
                 open = false
                 toggle(track)
             }, enabled = editable)
-            DropdownMenuItem({ Text("Track details") }, {
+            DropdownMenuItem({ Text(stringResource(R.string.track_details)) }, {
                 open = false
                 details = true
             })
@@ -137,10 +140,10 @@ fun TrackMenu(track: Track, player: Player?, play: () -> Unit, editable: Boolean
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(track.artist)
                     Text(track.album)
-                    Text(track.quality().ifEmpty { "Unknown format" })
+                    Text(track.quality().ifEmpty { stringResource(R.string.unknown_format) })
                     track.sampleRate?.let { Text("$it Hz") }
                     Text(File(track.path).normalize().path, style = MaterialTheme.typography.bodySmall)
                 }
-            }, confirmButton = { TextButton(close) { Text("Close") } })
+            }, confirmButton = { TextButton(close) { Text(stringResource(R.string.close)) } })
     }
 }

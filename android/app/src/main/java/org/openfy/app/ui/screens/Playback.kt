@@ -1,5 +1,8 @@
 package org.openfy.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import org.openfy.app.R
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -49,7 +52,7 @@ private fun PlayButton(player: Player, playing: Boolean, large: Boolean = false)
         }
     }
     val icon = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow
-    val label = if (playing) "Pause" else "Play"
+    val label = if (playing) stringResource(R.string.pause) else stringResource(R.string.play)
     if (large) FilledIconButton(action, Modifier.size(68.dp), colors = IconButtonDefaults.filledIconButtonColors(
         containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.Black)) {
         Icon(icon, label, Modifier.size(40.dp))
@@ -59,7 +62,7 @@ private fun PlayButton(player: Player, playing: Boolean, large: Boolean = false)
 @Composable
 private fun Next(player: Player, enabled: Boolean) {
     IconButton({ player.seekToNextMediaItem() }, enabled = enabled) {
-        Icon(Icons.Default.SkipNext, "Next", Modifier.size(30.dp))
+        Icon(Icons.Default.SkipNext, stringResource(R.string.next), Modifier.size(30.dp))
     }
 }
 
@@ -123,9 +126,9 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
         )).windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(changeView) { Icon(Icons.Default.KeyboardArrowDown, "Collapse") }
-                Text("Now Playing", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                IconButton({ queue = true }) { Icon(Icons.Default.QueueMusic, "Queue") }
+                IconButton(changeView) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse)) }
+                Text(stringResource(R.string.now_playing), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                IconButton({ queue = true }) { Icon(Icons.Default.QueueMusic, stringResource(R.string.queue)) }
                 TrackMenu(track, player, {
                     player.seekTo(0L)
                     player.play()
@@ -136,8 +139,8 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(track.title, style = MaterialTheme.typography.headlineSmall)
-                    Text(track.artist.ifBlank { "Unknown artist" }, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(track.album.ifBlank { "Unknown album" }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(track.artist.ifBlank { stringResource(R.string.unknown_artist) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(track.album.ifBlank { stringResource(R.string.unknown_album) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Favorite(track, !model.busy, model::toggleFavorite)
             }
@@ -174,10 +177,10 @@ private fun Controls(player: Player, playing: Boolean, next: Boolean) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         IconButton({ player.shuffleModeEnabled = !shuffle }) {
-            ModeIcon(Icons.Default.Shuffle, if (shuffle) "Disable shuffle" else "Enable shuffle", shuffle)
+            ModeIcon(Icons.Default.Shuffle, if (shuffle) stringResource(R.string.disable_shuffle) else stringResource(R.string.enable_shuffle), shuffle)
         }
         IconButton({ player.seekToPrevious() }) {
-            Icon(Icons.Default.SkipPrevious, "Previous", Modifier.size(30.dp))
+            Icon(Icons.Default.SkipPrevious, stringResource(R.string.previous), Modifier.size(30.dp))
         }
         PlayButton(player, playing, true)
         Next(player, next)
@@ -190,9 +193,9 @@ private fun Controls(player: Player, playing: Boolean, next: Boolean) {
         }) {
             ModeIcon(if (repeat == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                 when (repeat) {
-                    Player.REPEAT_MODE_OFF -> "Repeat all"
-                    Player.REPEAT_MODE_ALL -> "Repeat one"
-                    else -> "Disable repeat"
+                    Player.REPEAT_MODE_OFF -> stringResource(R.string.repeat_all)
+                    Player.REPEAT_MODE_ALL -> stringResource(R.string.repeat_one)
+                    else -> stringResource(R.string.disable_repeat)
                 }, repeat != Player.REPEAT_MODE_OFF)
         }
     }

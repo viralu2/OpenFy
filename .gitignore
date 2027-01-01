@@ -6,3 +6,5 @@
 *.jks
 *.keystore
 .env*
+
+build-android.log

@@ -1,5 +1,8 @@
 package org.openfy.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import org.openfy.app.R
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,16 +32,16 @@ import org.openfy.app.rememberHome
 import androidx.compose.ui.text.font.FontWeight
 import org.openfy.app.ui.components.*
 
-private enum class Tab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    Home("Home", Icons.Default.Home),
-    Search("Search", Icons.Default.Search),
-    Library("Library", Icons.Default.LibraryMusic)
+private enum class Tab(val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Home(R.string.home, Icons.Default.Home),
+    Search(R.string.search, Icons.Default.Search),
+    Library(R.string.library, Icons.Default.LibraryMusic)
 }
 
 @Composable
 fun LibraryScreen(model: LibraryModel, player: Player?) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (it) model.choose() else model.message = "Allow audio access to scan folders"
+        if (it) model.choose() else model.message = R.string.allow_audio_access_to_scan_folders
     }
     val scan = {
         permission.launch(if (Build.VERSION.SDK_INT >= 33)
@@ -59,6 +62,12 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
     }
     val current = rememberCurrent(player, model.tracks)
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) }
+    UpdateAction(false)
+    if (settings) {
+        SettingsScreen { settings = false }
+        return
+    }
     Box(Modifier.fillMaxSize()) {
         Scaffold(bottomBar = {
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(
@@ -69,23 +78,27 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                         NavigationBarItem(tab == destination, {
                             tab = destination
                             favorites = false
-                        }, { Icon(destination.icon, null) }, label = { Text(destination.label) })
+                        }, { Icon(destination.icon, null) }, label = { Text(stringResource(destination.label)) })
                     }
                 }
             }
         }) { padding ->
             Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(tab.label, Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
-                    UpdateAction(tab == Tab.Home || tab == Tab.Library)
+                    Text(stringResource(tab.label), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+                    if (tab != Tab.Search) {
+                        IconButton({ settings = true }) {
+                            Icon(Icons.Default.Settings, stringResource(R.string.settings))
+                        }
+                    }
                     if (model.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     if (tab == Tab.Library) {
                         IconButton(onClick = scan, enabled = !model.busy) {
-                            Icon(Icons.Default.FolderOpen, "Scan a folder")
+                            Icon(Icons.Default.FolderOpen, stringResource(R.string.scan_a_folder))
                         }
                     }
                 }
-                if (model.message.isNotBlank()) Text(model.message, style = MaterialTheme.typography.bodySmall)
+                if (model.message != 0) Text(stringResource(model.message, *model.arguments), style = MaterialTheme.typography.bodySmall)
                 when (tab) {
                     Tab.Home -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -94,36 +107,38 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                                 tab = Tab.Library
                             }, Modifier.weight(1f)) {
                                 Icon(Icons.Default.Favorite, null)
-                                Text(" Favorites")
+                                Text(stringResource(R.string.favorites), Modifier.padding(start = 4.dp))
                             }
                             FilledTonalButton(scan, Modifier.weight(1f), enabled = !model.busy) {
                                 Icon(Icons.Default.FolderOpen, null)
-                                Text(" Scan")
+                                Text(stringResource(R.string.scan), Modifier.padding(start = 4.dp))
                             }
                         }
                     }
-                    Tab.Library -> FilterChip(favorites, { favorites = !favorites }, { Text("Favorites") })
+                    Tab.Library -> FilterChip(favorites, { favorites = !favorites }, { Text(stringResource(R.string.favorites)) })
                     Tab.Search -> OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        placeholder = { Text("Title, artist or album") }, singleLine = true,
+                        placeholder = { Text(stringResource(R.string.title_artist_or_album)) }, singleLine = true,
                         shape = RoundedCornerShape(22.dp),
                         leadingIcon = { Icon(Icons.Default.Search, null) },
                         trailingIcon = {
                             if (query.isNotEmpty()) IconButton({ query = "" }) {
-                                Icon(Icons.Default.Close, "Clear")
+                                Icon(Icons.Default.Close, stringResource(R.string.clear))
                             }
                         })
                 }
                 if (tracks.isEmpty() && !model.busy) Text(when {
-                    model.tracks.isEmpty() -> "Scan a folder to add tracks."
-                    tab == Tab.Home -> "Play a track from Library to start your history."
-                    favorites -> "No favorites"
-                    else -> "No results"
+                    model.tracks.isEmpty() -> stringResource(R.string.scan_a_folder_to_add_tracks)
+                    tab == Tab.Home -> stringResource(R.string.play_a_track_from_library_to_start_your_history)
+                    favorites -> stringResource(R.string.no_favorites)
+                    else -> stringResource(R.string.no_results)
                 }, Modifier.padding(vertical = 16.dp))
+                val recentlyPlayed = stringResource(R.string.recently_played)
+                val mostPlayed = stringResource(R.string.most_played)
                 key(tab, query, favorites) {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(vertical = 8.dp)) {
                         val sections = if (tab == Tab.Home) {
-                            listOf("Recently Played" to home.recent, "Most Played" to home.most)
+                            listOf(recentlyPlayed to home.recent, mostPlayed to home.most)
                         } else listOf("" to tracks)
                         sections.forEach { (heading, songs) ->
                             if (heading.isNotEmpty() && songs.isNotEmpty()) item {
@@ -152,13 +167,13 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
         }
     if (model.folders.isNotEmpty()) {
         val dismiss = { model.folders = emptyList<java.io.File>() }
-        AlertDialog(onDismissRequest = dismiss, title = { Text("Choose a folder") },
+        AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.choose_a_folder)) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(model.folders) { folder ->
                         Text(folder.path, Modifier.fillMaxWidth().clickable { model.scan(folder) }.padding(12.dp))
                     }
                 }
-            }, confirmButton = { TextButton(dismiss) { Text("Cancel") } })
+            }, confirmButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } })
     }
 }

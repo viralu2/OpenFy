@@ -21,7 +21,8 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
     var folders by mutableStateOf(emptyList<File>())
     var busy by mutableStateOf(false)
         private set
-    var message by mutableStateOf("")
+    var message by mutableStateOf(0)
+    var arguments = emptyArray<Any>()
 
     init {
         load { tracks = withContext(Dispatchers.IO) { library.tracks() } }
@@ -30,7 +31,7 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
     private fun load(action: suspend () -> Unit) {
         if (busy) return
         busy = true
-        message = ""
+        message = 0
         viewModelScope.launch {
             try {
                 action()
@@ -38,17 +39,17 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: LibraryException) {
                 message = when (e) {
-                    is LibraryException.Database -> "Database unavailable: ${e.message}"
-                    is LibraryException.Schema -> "Incompatible database version"
-                    is LibraryException.File -> "Cannot read file: ${e.message}"
-                    is LibraryException.InvalidData -> "Invalid data"
-                    is LibraryException.Worker -> "Indexer unavailable"
-                    is LibraryException.InvalidArgument -> "Invalid path"
-                    is LibraryException.NotFound -> "Item not found"
-                    is LibraryException.AlreadyExists -> "Item already exists"
+                    is LibraryException.Database -> R.string.database_unavailable
+                    is LibraryException.Schema -> R.string.incompatible_database_version
+                    is LibraryException.File -> R.string.cannot_read_file
+                    is LibraryException.InvalidData -> R.string.invalid_data
+                    is LibraryException.Worker -> R.string.indexer_unavailable
+                    is LibraryException.InvalidArgument -> R.string.invalid_path
+                    is LibraryException.NotFound -> R.string.item_not_found
+                    is LibraryException.AlreadyExists -> R.string.item_already_exists
                 }
             } catch (e: Exception) {
-                message = e.localizedMessage ?: "Unable to load library"
+                message = R.string.unable_to_load_library
             } finally {
                 busy = false
             }
@@ -72,7 +73,7 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
             }
             result.toList()
         }
-        if (folders.isEmpty()) message = "No audio folders found"
+        if (folders.isEmpty()) message = R.string.no_audio_folders_found
     }
 
     fun toggleFavorite(track: Track) = load {
@@ -87,6 +88,7 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
             library.scan(folder.path) to library.tracks()
         }
         tracks = updated
-        message = "${report.indexed} tracks indexed, ${report.errors.size} errors"
+        arguments = arrayOf<Any>(report.indexed.toString(), report.errors.size)
+        message = R.string.report
     }
 }

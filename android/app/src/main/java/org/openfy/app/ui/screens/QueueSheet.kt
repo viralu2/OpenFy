@@ -1,5 +1,7 @@
 ﻿package org.openfy.app.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import org.openfy.app.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,14 +28,14 @@ internal fun QueueSheet(player: Player, revision: Int, close: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.surface,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Queue", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.queue), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
             TextButton({
                 player.removeMediaItems(player.currentMediaItemIndex + 1, player.mediaItemCount)
-            }, enabled = current + 1 < count) { Text("Clear upcoming") }
+            }, enabled = current + 1 < count) { Text(stringResource(R.string.clear_upcoming)) }
         }
         if (player.shuffleModeEnabled) {
             TextButton({ player.shuffleModeEnabled = false }, Modifier.padding(horizontal = 8.dp)) {
-                Text("Showing playlist order · Turn off shuffle")
+                Text(stringResource(R.string.showing_playlist_order_turn_off_shuffle))
             }
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
@@ -48,15 +50,15 @@ internal fun QueueSheet(player: Player, revision: Int, close: () -> Unit) {
                         color = if (index == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                     if (index != current) {
                         IconButton({ player.moveMediaItem(index, index - 1) }, enabled = index > 0) {
-                            Icon(Icons.Default.KeyboardArrowUp, "Move up")
+                            Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.move_up))
                         }
                         IconButton({ player.moveMediaItem(index, index + 1) }, enabled = index + 1 < count) {
-                            Icon(Icons.Default.KeyboardArrowDown, "Move down")
+                            Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.move_down))
                         }
                         IconButton({ player.removeMediaItem(index) }) {
-                            Icon(Icons.Default.Close, "Remove from queue")
+                            Icon(Icons.Default.Close, stringResource(R.string.remove_from_queue))
                         }
-                    } else Icon(Icons.Default.Equalizer, "Now playing", Modifier.padding(12.dp))
+                    } else Icon(Icons.Default.Equalizer, stringResource(R.string.now_playing), Modifier.padding(12.dp))
                 }
             }
         }
