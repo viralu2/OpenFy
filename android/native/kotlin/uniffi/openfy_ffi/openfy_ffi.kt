@@ -745,6 +745,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_openfy_ffi_checksum_method_musiclibrary_import_playlist(
     ): Int
+    external fun uniffi_openfy_ffi_checksum_method_musiclibrary_missing_tracks(
+    ): Int
     external fun uniffi_openfy_ffi_checksum_method_musiclibrary_playlists(
     ): Int
     external fun uniffi_openfy_ffi_checksum_method_musiclibrary_remove_track(
@@ -799,6 +801,8 @@ internal object UniffiLib {
     external fun uniffi_openfy_ffi_fn_method_musiclibrary_delete_playlist(`ptr`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_openfy_ffi_fn_method_musiclibrary_import_playlist(`ptr`: Long,`path`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_openfy_ffi_fn_method_musiclibrary_missing_tracks(`ptr`: Long,`path`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_openfy_ffi_fn_method_musiclibrary_playlists(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -949,6 +953,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_openfy_ffi_checksum_method_musiclibrary_import_playlist() and 0xFFFF) != 64948) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_openfy_ffi_checksum_method_musiclibrary_missing_tracks() and 0xFFFF) != 22976) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_openfy_ffi_checksum_method_musiclibrary_playlists() and 0xFFFF) != 32143) {
@@ -1391,6 +1398,8 @@ public interface MusicLibraryInterface {
     
     fun `importPlaylist`(`path`: kotlin.String, `name`: kotlin.String): ImportReport
     
+    fun `missingTracks`(`path`: kotlin.String, `name`: kotlin.String): List<kotlin.String>
+    
     fun `playlists`(): List<LocalPlaylist>
     
     fun `removeTrack`(`name`: kotlin.String, `position`: kotlin.Int)
@@ -1601,6 +1610,22 @@ open class MusicLibrary: Disposable, AutoCloseable, MusicLibraryInterface
     callWithHandle {
     uniffiRustCallWithError(LibraryException) { _status ->
     UniffiLib.uniffi_openfy_ffi_fn_method_musiclibrary_import_playlist(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`name`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(LibraryException::class)override fun `missingTracks`(`path`: kotlin.String, `name`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(LibraryException) { _status ->
+    UniffiLib.uniffi_openfy_ffi_fn_method_musiclibrary_missing_tracks(
         it,
         
         FfiConverterString.lower(`path`),
@@ -1930,11 +1955,11 @@ data class Track (
     var `durationMs`: kotlin.Long?
     , 
     var `codec`: kotlin.String?
-    ,
+    , 
     var `bitrateKbps`: kotlin.UInt?
-    ,
+    , 
     var `sampleRate`: kotlin.UInt?
-    ,
+    , 
     var `isrc`: kotlin.String?
     , 
     var `path`: kotlin.String
@@ -2418,3 +2443,4 @@ public object FfiConverterSequenceTypeTrack: FfiConverterRustBuffer<List<Track>>
         }
     }
 }
+

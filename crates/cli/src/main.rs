@@ -1,5 +1,7 @@
 use openfy_core::{Library, MatchResult, Playlist, Result, read_playlist, scan};
 use std::path::Path;
+mod spotify;
+mod download;
 
 fn display_path(path: &str) -> std::borrow::Cow<'_, str> {
     if let Some(network) = path.strip_prefix(r"\\?\UNC\") {
@@ -91,6 +93,21 @@ async fn main() -> Result<()> {
         match args.as_slice(){
             [cmd,file,flag,name] if cmd=="import-playlist" && flag=="--name" && !name.trim().is_empty()=>{
                 import(&mut Library::open(&database)?,file,name)?;
+            }
+            [cmd,link,catalog,folder] if cmd=="download-missing"=>{
+                let songs = openfy_core::spotify_link(link, spotify::fetch)?;
+                download::run(&Library::open(&database)?, songs, catalog, Path::new(folder))?;
+            }
+            [cmd,file] if cmd=="match-spotify"=>{
+                let db = Library::open_read_only(&database)?;
+                let songs = if file.contains("://") {
+                    openfy_core::spotify_link(file, spotify::fetch)?
+                } else {
+                    openfy_core::read_spotify(Path::new(file))?
+                };
+                for song in songs {
+                    println!("{} - {} {:?}", song.artist, song.title, db.resolve(&song)?);
+                }
             }
             [cmd,value] if cmd=="search"=>for (id,t) in Library::open(&database)?.search(value)?{
                 println!("{id} {} - {} [{}]",t.song.artist,t.song.title,display_path(&t.path));

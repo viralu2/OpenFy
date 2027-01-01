@@ -1,6 +1,19 @@
 use super::*;
 use std::fs;
 
+#[test]
+fn missing_tracks_preview() -> Result<()> {
+    let api = fixture("preview")?;
+    let file = std::env::temp_dir().join(format!("preview-{}.csv", std::process::id()));
+    fs::write(&file, "title,artist,isrc\nSample,Artist,ABC\nAbsent,Artist,\n")
+        .map_err(|e| LibraryError::File { message: e.to_string() })?;
+    let result = api.missing_tracks(file.to_string_lossy().into_owned(), String::new());
+    let _ = fs::remove_file(file);
+    assert_eq!(result?, ["Artist — Absent"]);
+    assert!(api.playlists()?.is_empty());
+    Ok(())
+}
+
 fn fixture(label: &str) -> Result<Arc<MusicLibrary>> {
     let cache = std::env::temp_dir().join(format!("openfy-{label}-{}", std::process::id()));
     let api = MusicLibrary::new(":memory:".into(), cache.to_string_lossy().into_owned())?;

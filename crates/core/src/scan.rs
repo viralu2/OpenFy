@@ -46,6 +46,17 @@ pub struct Report {
     pub indexed:usize,
     pub errors:Vec<String>,
 }
+pub fn index_download(db: &Library, path: &Path, isrc: &str) -> Result<()> {
+    let path = path.canonicalize()?;
+    let cache = Path::new("covers");
+    fs::create_dir_all(cache)?;
+    let track = read(&path, cache).map_err(|e| std::io::Error::other(e.to_string()))?;
+    if !track.song.isrc.as_deref().is_some_and(|tag| tag.eq_ignore_ascii_case(isrc)) {
+        return Err(std::io::Error::other("Audio ISRC tag missing or mismatched").into());
+    }
+    db.upsert(&track)?;
+    Ok(())
+}
 pub async fn scan(database:String,folder:String,cache:String)->Result<Report>{
     tokio::task::spawn_blocking(move || scan_folder(&Library::open(&database)?,folder,cache)).await?
 }

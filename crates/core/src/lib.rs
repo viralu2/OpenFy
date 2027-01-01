@@ -1,6 +1,9 @@
 mod import;
+mod spotify;
+pub use spotify::{read_spotify, spotify_link};
 pub use import::read_playlist;
 mod scan;
+pub use scan::index_download;
 pub use scan::{scan,scan_folder};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -79,6 +82,13 @@ impl Library {
             _=>return Err(Error::Schema),
         }
         db.execute_batch("COMMIT")?;
+        Ok(Self(db))
+    }
+    pub fn open_read_only(path: &str) -> Result<Self> {
+        let db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        if db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))? != 1 {
+            return Err(Error::Schema);
+        }
         Ok(Self(db))
     }
     pub fn upsert(&self,t:&Track)->Result<i64>{

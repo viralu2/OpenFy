@@ -6,9 +6,13 @@
   - [x] Dependency versions in [[04-decisions]]
   - [ ] Validate with real files
 - Phase 2 — Import
+  - [x] Android missing tracks preview for offline exports and authorized Spotify links
   - [x] Offline CSV and JSON import, SQLite matching and CLI summary
   - [x] Clean Windows paths for display
   - [ ] FileSource trait
+  - [x] Optional offline Spotify JSON matching in the CLI
+  - [x] Spotify link matching with a user-supplied access token
+  - [x] Optional missing track downloads from a supplied CC0 catalog by ISRC
   - [ ] [[03-api-spotify]] PKCE integration deferred
 - Phase 3A — [[06-android-architecture]]
   - [x] UniFFI facade, Rust tests and Kotlin generation

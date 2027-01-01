@@ -258,6 +258,18 @@ impl MusicLibrary {
         db.save(&list)?;
         Ok(())
     }
+    pub fn missing_tracks(&self, path: String, name: String) -> Result<Vec<String>> {
+        let songs = openfy_core::read_playlist(Path::new(&path), &name)?;
+        let db = self.lock()?;
+        let mut missing = Vec::new();
+        for song in songs {
+            if matches!(db.resolve(&song)?, MatchResult::Missing) {
+                missing.push(format!("{} — {}", song.artist, song.title));
+            }
+        }
+        Ok(missing)
+    }
+
     pub fn import_playlist(&self, path: String, name: String) -> Result<ImportReport> {
         valid(&name)?;
         valid(&path)?;

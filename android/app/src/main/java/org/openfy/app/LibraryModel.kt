@@ -18,6 +18,25 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
     }
     var allTracks by mutableStateOf(emptyList<Track>())
         private set
+    suspend fun missingTracks(uri: android.net.Uri?, name: String, link: String, token: String) =
+        withContext(Dispatchers.IO) {
+            val resolver = app.contentResolver
+            val suffix = if (uri == null) ".json" else resolver.query(
+                uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null
+            )?.use { cursor ->
+                if (cursor.moveToFirst() && cursor.getString(0).endsWith(".json", true)) ".json" else ".csv"
+            } ?: ".csv"
+            val file = File.createTempFile("playlist", suffix, app.cacheDir)
+            try {
+                if (uri == null) file.writeText(spotifyTracks(link, token))
+                else requireNotNull(resolver.openInputStream(uri)).use { input ->
+                    file.outputStream().use { input.copyTo(it) }
+                }
+                library.missingTracks(file.path, name)
+            } finally {
+                file.delete()
+            }
+        }
     val tracks by derivedStateOf {
         allTracks.distinctBy {
             Triple(it.title.trim().lowercase(), it.artist.trim().lowercase(), it.durationMs ?: it.id)

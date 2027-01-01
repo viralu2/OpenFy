@@ -181,4 +181,15 @@
     <string name="refresh_artwork">Mettre à jour toutes les illustrations et profils</string>
     <string name="refresh_done">Actualisation des illustrations terminée</string>
     <string name="refresh_partial">Certaines images n’ont pas pu être actualisées</string>
+    <string name="missing_tracks">Titres manquants</string>
+    <string name="match_hint">Seuls les titres sans correspondance dans la bibliothèque indexée sont affichés.</string>
+    <string name="missing_count">Titres manquants : %1$d</string>
+    <string name="export_name">Nom si le JSON contient plusieurs listes</string>
+    <string name="compare_file">Comparer un CSV ou JSON hors ligne</string>
+    <string name="spotify_link">Lien de playlist Spotify</string>
+    <string name="spotify_token">Jeton d’accès Spotify</string>
+    <string name="compare_link">Comparer le lien</string>
+    <string name="spotify_denied">Vérifie le jeton et les droits sur la playlist.</string>
+    <string name="spotify_failed">Vérifie le lien Spotify et la connexion Internet.</string>
+    <string name="export_failed">Vérifie le fichier et le nom de la playlist.</string>
 </resources>

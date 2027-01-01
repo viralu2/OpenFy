@@ -181,4 +181,15 @@
     <string name="refresh_artwork">Refresh all artworks &amp; profiles</string>
     <string name="refresh_done">Artwork refresh complete</string>
     <string name="refresh_partial">Some images could not be refreshed</string>
+    <string name="missing_tracks">Missing tracks</string>
+    <string name="match_hint">Only tracks with no match in the indexed library are shown.</string>
+    <string name="missing_count">Missing tracks: %1$d</string>
+    <string name="export_name">Name for multi-playlist JSON</string>
+    <string name="compare_file">Compare CSV or JSON offline</string>
+    <string name="spotify_link">Spotify playlist link</string>
+    <string name="spotify_token">Spotify access token</string>
+    <string name="compare_link">Compare link</string>
+    <string name="spotify_denied">Check the token and playlist permissions.</string>
+    <string name="spotify_failed">Check the Spotify link and internet connection.</string>
+    <string name="export_failed">Check the file and playlist name.</string>
 </resources>

@@ -71,6 +71,7 @@ internal fun CollectionBrowser(
             FilterChip(segment == label, { select(label) }, { Text(stringResource(label)) })
         }
     }
+    if (playlists && detail == null) MissingTracks(model)
     val fallback = stringResource(if (artists) R.string.unknown_artist else R.string.unknown_album)
     BackHandler(detail != null) { open(null) }
     key(segment, detail) {
