@@ -1,4 +1,4 @@
-name: Build OpenFy Android APK
+﻿name: Build OpenFy Android APK
 
 on:
   push:
@@ -86,63 +86,85 @@ jobs:
         with:
           gradle-version: '8.14.5'
 
-      - name: Select next version
+      - name: Compute Next Semver Tag
         run: |
-          git fetch origin --tags
-          latest=$(git tag -l "v*.*.*" --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n '1p' || true)
-          tag=v0.1.0
-          if [[ -n "$latest" ]]; then
-            tag="${latest%.*}.$((10#${latest##*.} + 1))"
+          LATEST_TAG=$(git tag -l "v*.*.*" --sort=-v:refname | head -n 1 || true)
+          if [ -z "$LATEST_TAG" ]; then
+            NEW_TAG="v0.1.0"
+          else
+            V_WITHOUT_V="${LATEST_TAG#v}"
+            MAJOR=$(echo "$V_WITHOUT_V" | cut -d. -f1)
+            MINOR=$(echo "$V_WITHOUT_V" | cut -d. -f2)
+            PATCH=$(echo "$V_WITHOUT_V" | cut -d. -f3)
+            NEW_PATCH=$((PATCH + 1))
+            NEW_TAG="v${MAJOR}.${MINOR}.${NEW_PATCH}"
           fi
-          echo "NEW_TAG=$tag" >> "$GITHUB_ENV"
-          echo "APP_VERSION_NAME=${tag#v}" >> "$GITHUB_ENV"
-          echo "APP_VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "NEW_TAG=$NEW_TAG" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=${NEW_TAG#v}" >> "$GITHUB_ENV"
+          echo "PREV_TAG=$LATEST_TAG" >> "$GITHUB_ENV"
 
-      - name: Build APK
+      - name: Generate Changelog & Release Notes
+        run: |
+          if [ -n "$PREV_TAG" ]; then
+            HEADER="## Changements depuis $PREV_TAG"
+            LOGS=$(git log "$PREV_TAG..HEAD" --pretty=format:"* %s (\`%h\`)" --no-merges)
+          else
+            HEADER="## Changements initiaux"
+            LOGS=$(git log -n 15 --pretty=format:"* %s (\`%h\`)" --no-merges)
+          fi
+          if [ -z "$LOGS" ]; then
+            LOGS="* Mises à jour et améliorations de performances."
+          fi
+          printf "%s\n\n%s\n" "$HEADER" "$LOGS" > release_notes.md
+          cat release_notes.md
+
+      - name: Build and Sign APK
         working-directory: android
         env:
-          OPENFY_KEYSTORE_BASE64: ${{ secrets.OPENFY_KEYSTORE_BASE64 }}
-          OPENFY_KEYSTORE_PASSWORD: ${{ secrets.OPENFY_KEYSTORE_PASSWORD }}
-          OPENFY_KEY_ALIAS: ${{ secrets.OPENFY_KEY_ALIAS }}
-          OPENFY_KEY_PASSWORD: ${{ secrets.OPENFY_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.OPENFY_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.OPENFY_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.OPENFY_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.OPENFY_KEY_PASSWORD }}
         run: |
-          variant=debug
-          if [[ -n "$OPENFY_KEYSTORE_BASE64" && -n "$OPENFY_KEYSTORE_PASSWORD" &&
-                -n "$OPENFY_KEY_ALIAS" && -n "$OPENFY_KEY_PASSWORD" ]]; then
-            export OPENFY_KEYSTORE_PATH="$RUNNER_TEMP/openfy.keystore"
-            trap 'rm -f "$OPENFY_KEYSTORE_PATH"' EXIT
-            printf '%s' "$OPENFY_KEYSTORE_BASE64" | base64 --decode > "$OPENFY_KEYSTORE_PATH"
-            unset OPENFY_KEYSTORE_BASE64
-            variant=release
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/openfy-release.jks
+            export OPENFY_KEYSTORE_PATH="/tmp/openfy-release.jks"
+            export OPENFY_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
+            export OPENFY_KEY_ALIAS="$KEY_ALIAS"
+            export OPENFY_KEY_PASSWORD="$KEY_PASSWORD"
+            gradle :app:assembleRelease -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="${{ github.run_number }}" --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk ../OpenFy.apk
+          else
+            gradle :app:assembleDebug -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="${{ github.run_number }}" --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../OpenFy.apk
           fi
-          gradle ":app:assemble${variant^}" -PappVersionName="$APP_VERSION_NAME" \
-            -PappVersionCode="$APP_VERSION_CODE" --no-daemon
-          cp "app/build/outputs/apk/$variant/app-$variant.apk" ../OpenFy.apk
 
-      - name: Generate update manifest
+      - name: Generate Manifest and Checksums
         run: |
-          sha=$(sha256sum OpenFy.apk | cut -d ' ' -f1)
-          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$NEW_TAG/OpenFy.apk"
-          jq -n --arg version "$APP_VERSION_NAME" --arg tag "$NEW_TAG" \
-            --arg sha256 "$sha" --arg apkUrl "$url" \
-            '{version: $version, tag: $tag, apkName: "OpenFy.apk", sha256: $sha256, apkUrl: $apkUrl}' > update-manifest.json
+          SHA256=$(sha256sum OpenFy.apk | cut -d' ' -f1)
+          echo "APK SHA256: $SHA256"
+          cat << EOF > update-manifest.json
+          {
+            "version": "$APP_VERSION_NAME",
+            "tag": "$NEW_TAG",
+            "apkName": "OpenFy.apk",
+            "sha256": "$SHA256",
+            "apkUrl": "https://github.com/viralu2/OpenFy/releases/download/$NEW_TAG/OpenFy.apk"
+          }
+          EOF
 
-      - name: Upload APK artifact
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: OpenFy-apk
           path: OpenFy.apk
-          if-no-files-found: error
 
-      - name: Reserve tag
-        run: git push origin "$GITHUB_SHA:refs/tags/$NEW_TAG"
-
-      - name: Publish latest release
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.NEW_TAG }}
           name: ${{ env.NEW_TAG }}
-          generate_release_notes: true
+          body_path: release_notes.md
           make_latest: true
           files: |
             OpenFy.apk
