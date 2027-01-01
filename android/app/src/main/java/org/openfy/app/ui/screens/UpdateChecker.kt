@@ -2,6 +2,7 @@ package org.openfy.app.ui.screens
 
 import androidx.compose.ui.res.stringResource
 import org.openfy.app.R
+import org.openfy.app.NetworkAccess
 
 import android.app.Application
 import android.content.Context
@@ -70,6 +71,7 @@ private fun trusted(url: String): Boolean = runCatching {
 
 private fun <T> request(url: String, read: (HttpURLConnection) -> T): T {
     val connection = URI(url).toURL().openConnection() as HttpURLConnection
+    org.openfy.app.NetworkAccess.register(connection)
     try {
         connection.instanceFollowRedirects = false
         connection.connectTimeout = 5000
@@ -79,6 +81,7 @@ private fun <T> request(url: String, read: (HttpURLConnection) -> T): T {
         connection.setRequestProperty("Accept-Encoding", "identity")
         return read(connection)
     } finally {
+        org.openfy.app.NetworkAccess.release(connection)
         connection.disconnect()
     }
 }
@@ -132,6 +135,7 @@ private suspend fun download(url: String, file: File, expected: String? = null, 
                                 val buffer = ByteArray(65536)
                                 while (true) {
                                     job.ensureActive()
+                                    check(!NetworkAccess.offline)
                                     val size = input.read(buffer)
                                     if (size < 0) break
                                     output.write(buffer, 0, size)
@@ -168,30 +172,25 @@ internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
     private val file = File(app.cacheDir, "updates/OpenFy-update.apk")
     var release by mutableStateOf<Release?>(null)
         private set
-    var stage by mutableStateOf(Stage.Hidden)
+    var stage by mutableStateOf(if (prefs.getBoolean("pending", false) && file.isFile) Stage.Permission else Stage.Hidden)
         private set
     var percent by mutableIntStateOf(-1)
         private set
     private var checking = false
 
-    init {
-        checkRelease(true)
-    }
-
-    fun checkRelease(automatic: Boolean) {
+    fun checkForUpdates(silent: Boolean) {
+        if (silent && release == null && !NetworkAccess.offline) {
+            prefs.getString("release", null)?.let { cached ->
+                release = runCatching { latest(getApplication(), JSONObject(cached)) }.getOrNull()
+            }
+        }
+        if (NetworkAccess.offline || (stage != Stage.Hidden && silent)) return
         if (checking || stage == Stage.Download) return
         checking = true
-        if (!automatic) stage = Stage.Checking
+        if (!silent) stage = Stage.Checking
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                val now = System.currentTimeMillis()
-                val elapsed = now - prefs.getLong("last", 0)
                 runCatching {
-                    if (automatic && elapsed in 0L until 21600000L) {
-                        val cached = prefs.getString("release", null) ?: return@runCatching null
-                        return@runCatching latest(getApplication(), JSONObject(cached))
-                    }
-                    prefs.edit().putLong("last", now).apply()
                     request(API) { response ->
                         if (response.responseCode != 200) return@request null
                         val data = response.inputStream.bufferedReader().use { it.readText() }
@@ -202,19 +201,25 @@ internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
                 }.getOrNull()
             }
             checking = false
+            if (NetworkAccess.offline) {
+                dismiss()
+                return@launch
+            }
+            if (!prefs.contains("release")) release = null
             if (result != null) {
                 release = result
-                if (automatic && prefs.getString("ignored", "") != result.tag) stage = Stage.Offer
+                if (silent && prefs.getString("ignored", "") != result.tag) stage = Stage.Offer
             }
             if (stage == Stage.Checking) stage = if (release == null) Stage.Checked else Stage.Offer
         }
     }
 
     fun open() {
-        if (release == null) checkRelease(false) else stage = Stage.Offer
+        if (release == null) checkForUpdates(false) else stage = Stage.Offer
     }
 
     fun dismiss() {
+        prefs.edit().remove("pending").apply()
         if (stage != Stage.Download) stage = Stage.Hidden
     }
 
@@ -224,7 +229,7 @@ internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
     }
 
     fun start(context: Context) {
-        if (stage == Stage.Download) return
+        if (NetworkAccess.offline || stage == Stage.Download) return
         val update = release ?: return
         val url = update.apk ?: return
         stage = Stage.Download
@@ -246,16 +251,22 @@ internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
                     }
                     download(url, file, expected) { percent = it }
                 }
-                install(context.applicationContext)
+                if (NetworkAccess.offline) stage = Stage.Hidden else install(context.applicationContext)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                stage = Stage.Failed
+                stage = if (NetworkAccess.offline) Stage.Hidden else Stage.Failed
             }
         }
     }
 
     fun install(context: Context) {
+        if (!file.isFile) {
+            dismiss()
+            stage = Stage.Failed
+            return
+        }
+        prefs.edit().putBoolean("pending", true).apply()
         stage = Stage.Permission
         runCatching {
             if (!context.packageManager.canRequestPackageInstalls()) return
@@ -285,6 +296,7 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
     val context = LocalContext.current
     val update = checker.release
     val stage = checker.stage
+    if (org.openfy.app.ui.theme.LocalDisplay.current.offline) return
     if (visible) {
         IconButton(onClick = checker::open) {
             BadgedBox(badge = {
@@ -296,10 +308,10 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
             }
         }
     }
-    if (stage == Stage.Hidden) return
+    if (visible || stage == Stage.Hidden) return
     AlertDialog(
         onDismissRequest = checker::dismiss,
-        title = { Text(stringResource(R.string.openfy_update)) },
+        title = { Text(stringResource(if (stage == Stage.Permission) R.string.permission_title else R.string.openfy_update)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (update != null) {
@@ -315,7 +327,7 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
                         if (percent < 0) LinearProgressIndicator()
                         else Text(stringResource(R.string.downloading, percent))
                     }
-                    Stage.Permission -> Text(stringResource(R.string.allow_openfy_to_install_apps_in_settings_then_return_and_tap_install))
+                    Stage.Permission -> Text(stringResource(R.string.permission_body))
                     Stage.Failed -> Text(stringResource(R.string.update_failed_try_github))
                     Stage.Offer -> if (update?.apk == null) Text(stringResource(R.string.no_apk_available_in_the_app_view_the_release_on_github))
                     else -> Unit
@@ -325,8 +337,8 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
         confirmButton = {
             when {
                 stage == Stage.Permission -> {
-                    TextButton({ checker.external(context, true) }) { Text(stringResource(R.string.settings)) }
-                    TextButton({ checker.install(context) }) { Text(stringResource(R.string.install)) }
+                    TextButton({ checker.external(context, true) }) { Text(stringResource(R.string.open_settings)) }
+
                 }
                 stage == Stage.Failed || (stage == Stage.Offer && update?.apk == null) ->
                     TextButton({ checker.external(context, false) }) { Text(stringResource(R.string.open_on_github)) }
@@ -338,7 +350,7 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
         dismissButton = {
             if (stage == Stage.Offer) {
                 TextButton(checker::ignore) { Text(stringResource(R.string.ignore)) }
-                TextButton({ checker.checkRelease(false) }) { Text(stringResource(R.string.check_again)) }
+                TextButton({ checker.checkForUpdates(false) }) { Text(stringResource(R.string.check_again)) }
             }
             if (stage != Stage.Download) {
                 TextButton(checker::dismiss) { Text(if (update == null) stringResource(R.string.close) else stringResource(R.string.later)) }

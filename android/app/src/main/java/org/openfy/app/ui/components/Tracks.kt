@@ -105,6 +105,11 @@ fun TrackMenu(nowPlaying: Boolean, track: Track, player: Player?, play: () -> Un
     Box {
         IconButton({ open = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.track_menu)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            val visit = org.openfy.app.ui.screens.LocalArtist.current
+            DropdownMenuItem({ Text(stringResource(R.string.view_artist)) }, {
+                open = false
+                visit(track.artist)
+            })
             if (nowPlaying) org.openfy.app.ui.screens.SleepTimer()
             DropdownMenuItem({ Text(stringResource(R.string.play_now)) }, { open = false
                 play()

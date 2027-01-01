@@ -166,6 +166,23 @@ internal fun SettingsScreen(folders: () -> Unit, close: () -> Unit) {
             IconButton(close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
         }
+        val display = org.openfy.app.ui.theme.LocalDisplay.current
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.offline_mode), Modifier.weight(1f))
+            Switch(display.offline, {
+                display.changeOffline(it)
+                if (it) checker.dismiss()
+            })
+        }
+        Section(R.string.appearance) {
+            Text(stringResource(R.string.accent))
+            Selector(listOf(R.string.green, R.string.blue, R.string.purple, R.string.orange),
+                display.accent, choose = display::changeAccent)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.amoled), Modifier.weight(1f))
+                Switch(display.amoled, display::changeBlack)
+            }
+        }
         Section(R.string.playback) {
             TextButton(folders) { Text(stringResource(R.string.music_folders)) }
             SleepTimer()
@@ -220,7 +237,8 @@ internal fun SettingsScreen(folders: () -> Unit, close: () -> Unit) {
                 context.packageManager.getPackageInfo(context.packageName, 0).versionName
             }
             Text("OpenFy $version", color = secondaryText)
-            TextButton({ checker.checkRelease(false) }) { Text(stringResource(R.string.check_for_updates)) }
+            if (display.offline) Text(stringResource(R.string.offline_active))
+            else TextButton({ checker.checkForUpdates(false) }) { Text(stringResource(R.string.check_for_updates)) }
         }
     }
 }

@@ -63,7 +63,6 @@
     <string name="checking">Recherche en cours…</string>
     <string name="no_updates_found">Aucune mise à jour détectée.</string>
     <string name="downloading">Téléchargement : %1$d %%</string>
-    <string name="allow_openfy_to_install_apps_in_settings_then_return_and_tap_install">Autorisez OpenFy à installer des applications dans les paramètres, puis revenez et appuyez sur « Installer ».</string>
     <string name="update_failed_try_github">Impossible de terminer la mise à jour. Essayez depuis GitHub.</string>
     <string name="no_apk_available_in_the_app_view_the_release_on_github">Aucun APK disponible dans l’application. Consultez la version sur GitHub.</string>
     <string name="settings">Paramètres</string>
@@ -96,7 +95,15 @@
     <string name="back">Retour</string>
     <string name="seconds">%1$d s</string>
     <string name="report">Titres indexés %1$s · Erreurs %2$d</string>
-    <string name="sleep_timer">Minuteur de sommeil</string>\n    <string name="track_end">Fin du morceau en cours</string>\n    <string name="music_folders">Dossiers de musique</string>\n    <string name="rescan_all">Tout rescanner</string>\n    <string name="minutes15">15 min</string>\n    <string name="minutes30">30 min</string>\n    <string name="minutes45">45 min</string>\n    <string name="minutes60">60 min</string>\n    <string name="titles">Titres</string>
+    <string name="sleep_timer">Minuteur de sommeil</string>
+    <string name="track_end">Fin du morceau en cours</string>
+    <string name="music_folders">Dossiers de musique</string>
+    <string name="rescan_all">Tout rescanner</string>
+    <string name="minutes15">15 min</string>
+    <string name="minutes30">30 min</string>
+    <string name="minutes45">45 min</string>
+    <string name="minutes60">60 min</string>
+    <string name="titles">Titres</string>
     <string name="albums">Albums</string>
     <string name="artists">Artistes</string>
     <string name="playlists">Playlists</string>
@@ -120,4 +127,25 @@
     <string name="saved_song">Titre ajouté à la bibliothèque</string>
     <string name="index_failed">Fichier enregistré, échec de l’indexation</string>
     <string name="save_failed">Échec du téléchargement. Vérifiez les droits sur le dossier et la connexion.</string>
+    <string name="appearance">Apparence</string>
+    <string name="accent">Couleur d’accent</string>
+    <string name="green">Vert Spotify</string>
+    <string name="blue">Bleu Électrique</string>
+    <string name="purple">Violet Néon</string>
+    <string name="orange">Orange Sunset</string>
+    <string name="amoled">Mode Noir AMOLED</string>
+    <string name="offline_mode">Mode Hors-ligne</string>
+    <string name="offline_active">Mode hors-ligne actif</string>
+    <string name="offline_chip">Hors-ligne</string>
+    <string name="permission_title">Permission requise pour installer la mise à jour</string>
+    <string name="permission_body">Autorisez OpenFy à installer des applications dans les paramètres. L’installation démarrera à votre retour.</string>
+    <string name="open_settings">Ouvrir les paramètres</string>
+    <string name="view_artist">Voir l’artiste</string>
+    <string name="trends">Mes Tendances</string>
+    <string name="month_artist">Artiste du mois : %1$s</string>
+    <string name="month_time">Ce mois-ci : %1$d h %2$d min</string>
+    <string name="plays_count">Écoutes : %1$d</string>
+    <string name="artist_stats">Titres : %1$d  /  Albums : %2$d  /  Écoute : %3$d h %4$d min</string>
+    <string name="top_songs">Top titres</string>
+    <string name="full_list">Tous les titres</string>
 </resources>

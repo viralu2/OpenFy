@@ -30,7 +30,7 @@ import uniffi.openfy_ffi.Track
 @Composable
 internal fun CollectionBrowser(
     model: LibraryModel, player: Player?, current: Track?, segment: Int, detail: String?,
-    select: (Int) -> Unit, open: (String?) -> Unit
+    select: (Int) -> Unit, open: (String?) -> Unit, history: org.openfy.app.HomeTracks
 ) {
     val albums = segment == R.string.albums
     val artists = segment == R.string.artists
@@ -99,7 +99,10 @@ internal fun CollectionBrowser(
                     play()
                 }
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (artists && detail != null && songs.isNotEmpty()) {
+                ArtistProfileScreen(detail.ifBlank { fallback }, songs, history, model, player, current,
+                    { open(null) }, { select(R.string.albums); open(it) }, ::start)
+            } else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (detail != null) item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ open(null) }) { Icon(Icons.Default.ChevronLeft, stringResource(R.string.back)) }

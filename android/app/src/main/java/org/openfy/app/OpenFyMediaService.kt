@@ -212,6 +212,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
         }
         incoming.shuffleModeEnabled = outgoing.shuffleModeEnabled
         outgoing.removeListener(listener)
+        history.flush()
         outgoing.removeListener(history)
         outgoing.pause()
         outgoing.setAudioAttributes(attributes, false)
@@ -239,6 +240,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
 
     override fun onDestroy() {
         prefs.unregisterOnSharedPreferenceChangeListener(this)
+        history.flush()
         active.removeListener(listener)
         handler.removeCallbacks(tick)
         handler.removeCallbacks(timeout)

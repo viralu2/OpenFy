@@ -16,6 +16,7 @@ internal interface MusicSourceProvider {
 
 internal fun <T> requestAudioSource(url: String, read: (HttpsURLConnection) -> T): T {
     val connection = URL(url).openConnection() as HttpsURLConnection
+    org.openfy.app.NetworkAccess.register(connection)
     try {
         connection.connectTimeout = 12000
         connection.readTimeout = 20000
@@ -23,6 +24,7 @@ internal fun <T> requestAudioSource(url: String, read: (HttpsURLConnection) -> T
         check(connection.responseCode == 200)
         return read(connection)
     } finally {
+        org.openfy.app.NetworkAccess.release(connection)
         connection.disconnect()
     }
 }

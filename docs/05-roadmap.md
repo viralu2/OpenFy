@@ -26,6 +26,7 @@
   - [x] Localized settings, dual-player crossfade and native sound presets
   - [x] Active session effects, localized dialogs, multiple scan sources and sleep timer
   - [ ] Validate background handoff, transport controls, language changes and effect support on hardware
+  - [x] Launch checks, installer resume, offline controls, accent and AMOLED settings, artist profiles and monthly trends
   - [ ] Verify update prompts, permission return and signed upgrades on Android 8 and 17
   - [ ] Verify contrast, cover fallback, system insets, gestures, queue edits and history on hardware
   - [x] Library filters, collection details, repeat controls and Now Playing gestures

@@ -24,6 +24,14 @@ import org.openfy.app.musicSources
 
 @Composable
 internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
+    if (org.openfy.app.ui.theme.LocalDisplay.current.offline) {
+        BackHandler(onBack = close)
+        Column(Modifier.safeDrawingPadding().padding(16.dp)) {
+            TextButton(close) { Text(stringResource(R.string.back)) }
+            Text(stringResource(R.string.offline_active))
+        }
+        return
+    }
     var provider by remember { mutableStateOf(musicSources.first()) }
     var query by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }

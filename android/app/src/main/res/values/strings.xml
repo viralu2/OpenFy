@@ -63,7 +63,6 @@
     <string name="checking">Checking…</string>
     <string name="no_updates_found">No updates found.</string>
     <string name="downloading">Downloading: %1$d%%</string>
-    <string name="allow_openfy_to_install_apps_in_settings_then_return_and_tap_install">Allow OpenFy to install apps in Settings, then return and tap Install.</string>
     <string name="update_failed_try_github">Update failed. Try GitHub.</string>
     <string name="no_apk_available_in_the_app_view_the_release_on_github">No APK available in the app. View the release on GitHub.</string>
     <string name="settings">Settings</string>
@@ -96,7 +95,15 @@
     <string name="back">Back</string>
     <string name="seconds">%1$d s</string>
     <string name="report">Tracks indexed: %1$s · Errors: %2$d</string>
-    <string name="sleep_timer">Sleep timer</string>\n    <string name="track_end">End of current track</string>\n    <string name="music_folders">Music folders</string>\n    <string name="rescan_all">Rescan all</string>\n    <string name="minutes15">15 min</string>\n    <string name="minutes30">30 min</string>\n    <string name="minutes45">45 min</string>\n    <string name="minutes60">60 min</string>\n    <string name="titles">Tracks</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="track_end">End of current track</string>
+    <string name="music_folders">Music folders</string>
+    <string name="rescan_all">Rescan all</string>
+    <string name="minutes15">15 min</string>
+    <string name="minutes30">30 min</string>
+    <string name="minutes45">45 min</string>
+    <string name="minutes60">60 min</string>
+    <string name="titles">Tracks</string>
     <string name="albums">Albums</string>
     <string name="artists">Artists</string>
     <string name="playlists">Playlists</string>
@@ -120,4 +127,25 @@
     <string name="saved_song">Saved to your library</string>
     <string name="index_failed">File saved, indexing failed</string>
     <string name="save_failed">Download failed. Check folder access and connection.</string>
+    <string name="appearance">Appearance</string>
+    <string name="accent">Accent color</string>
+    <string name="green">Spotify Green</string>
+    <string name="blue">Electric Blue</string>
+    <string name="purple">Neon Purple</string>
+    <string name="orange">Sunset Orange</string>
+    <string name="amoled">AMOLED black mode</string>
+    <string name="offline_mode">Offline mode</string>
+    <string name="offline_active">Offline mode active</string>
+    <string name="offline_chip">Offline</string>
+    <string name="permission_title">Permission required to install the update</string>
+    <string name="permission_body">Allow OpenFy to install apps in Settings. Installation will start when you return.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="view_artist">View artist</string>
+    <string name="trends">My trends</string>
+    <string name="month_artist">Top artist this month : %1$s</string>
+    <string name="month_time">This month : %1$d h %2$d min</string>
+    <string name="plays_count">Plays : %1$d</string>
+    <string name="artist_stats">Tracks : %1$d  /  Albums : %2$d  /  Listening : %3$d h %4$d min</string>
+    <string name="top_songs">Top tracks</string>
+    <string name="full_list">All tracks</string>
 </resources>

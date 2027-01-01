@@ -25,6 +25,7 @@ internal suspend fun Context.saveRecording(
                     var total = 0L
                     while (true) {
                         context.ensureActive()
+                        if (NetworkAccess.offline) throw java.io.IOException("Offline")
                         val count = input.read(buffer)
                         if (count < 0) break
                         total += count

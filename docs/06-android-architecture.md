@@ -31,7 +31,7 @@ Playlist IDs are ordered. removeTrack uses a zero-based position. importPlaylist
 
 OpenFyMediaService owns two ExoPlayer instances and one MediaSession. MainActivity connects its MediaController from onStart to onStop. Media3 supplies the notification and system transport controls. [Background playback](https://developer.android.com/media/media3/session/background-playback)
 
-PlaybackHistory records a play once per item transition once playback is active, including background playback. Pause and resume share a count. Private preferences store counts by library ID and the last 30 distinct IDs. Home resolves up to ten available tracks per section. Selecting a row starts its section at the selected index. Search filters title, artist and album in memory. Favorites use the Rust library.
+PlaybackHistory records a play once per item transition once playback is active, including background playback. Pause and resume share a count. Private preferences store counts by library ID and the last 30 distinct IDs. Home resolves up to ten available tracks per history section. Monthly play counts use the local calendar month and library ID. The service checkpoints active listening milliseconds per track and month every 15 seconds and on pauses, transitions, deck swaps and shutdown. Home ranks the top five monthly tracks and leading artist by plays. Artist profiles use lifetime counts and recorded listening time. Selecting a row starts its section at the selected index. Search filters title, artist and album in memory. Favorites use the Rust library.
 
 The Compose theme supplies a white foreground outside Scaffold. Now Playing tints the dark background with 25% of the dominant color from a small software bitmap. Missing artwork uses a fixed dark fallback. The slider seeks on release. Swipe left on the mini-player to advance and right to go back.
 
@@ -55,7 +55,7 @@ Scan audio with and without artwork. Verify contrast, scrub position, timestamps
 
 Local builds default to 0.1.0 (1). Main and master pushes and manual runs publish OpenFy.apk and update-manifest.json starting at v0.1.0. Each run increments the latest patch and uses the workflow run number as versionCode.
 
-At launch the app checks GitHub at most every six hours. Manual checks remain available. Confirmed downloads prefer OpenFy.apk, follow allowlisted HTTPS redirects and verify any manifest SHA-256 before FileProvider shares the APK with Android. Manifest errors or mismatches block installation.
+Each online launch checks GitHub immediately. Cached release metadata supplies the badge while the request runs. The verified APK stays in cache during the permission flow. A pending preference lets the activity resume installation after access is granted. Manual checks remain available. Confirmed downloads prefer OpenFy.apk, follow allowlisted HTTPS redirects and verify any manifest SHA-256 before FileProvider shares the APK with Android. Manifest errors or mismatches block installation.
 
 Set OPENFY_KEYSTORE_BASE64, OPENFY_KEYSTORE_PASSWORD, OPENFY_KEY_ALIAS and OPENFY_KEY_PASSWORD as CI secrets for signed releases. Gradle receives OPENFY_KEYSTORE_PATH for the decoded file. Missing secrets select debug builds. In-place upgrades require the same certificate across runs.
 
@@ -66,3 +66,7 @@ Library groups local tracks by album and album artist, or by artist. Playlist de
 Register MusicSourceProvider implementations in musicSources. Internet Archive searches weekly Netlabels releases and checks CC0 again in item metadata before listing public MP3 files. Preview uses a temporary player while local playback is paused. Downloads stage in cache, verify byte count and publish through MediaStore in Music or a selected Music subfolder on Android 11+. Older versions use app storage. The library scans the saved file and refreshes SQLite results.
 
 Verify preview interruption, transfer failure, duplicate names, folder access and playback after a restart on a device.
+
+## Display and offline preferences
+
+Private display preferences persist the selected primary color, AMOLED surfaces and offline mode. The activity restores network access policy before composing the library. Offline mode removes source previews and blocks source and update requests. Switching offline disconnects registered HTTP transfers.

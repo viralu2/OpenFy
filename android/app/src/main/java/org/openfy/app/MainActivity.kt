@@ -3,6 +3,10 @@
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import org.openfy.app.ui.screens.UpdateChecker
+import org.openfy.app.ui.screens.Stage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
@@ -19,6 +23,7 @@ import java.io.File
 import uniffi.openfy_ffi.Track
 
 class MainActivity : ComponentActivity() {
+    private val checker by viewModels<UpdateChecker>()
     private val model by viewModels<LibraryModel>()
     private var controller by mutableStateOf<MediaController?>(null)
     private var connection: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
@@ -26,7 +31,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        NetworkAccess.setOfflineMode(getSharedPreferences("display", 0).getBoolean("offline", false))
+        lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && !NetworkAccess.offline && checker.stage == Stage.Permission &&
+                packageManager.canRequestPackageInstalls()) checker.install(this)
+        })
         setContent {
+            LaunchedEffect(Unit) {
+                if (!NetworkAccess.offline) checker.checkForUpdates(silent = true)
+            }
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides this@MainActivity) {
                 LocalizedContent {
                     OpenFyTheme { LibraryScreen(model, controller) }
