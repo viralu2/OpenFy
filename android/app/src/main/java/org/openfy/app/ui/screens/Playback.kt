@@ -129,7 +129,7 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
                 IconButton(changeView) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse)) }
                 Text(stringResource(R.string.now_playing), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 IconButton({ queue = true }) { Icon(Icons.Default.QueueMusic, stringResource(R.string.queue)) }
-                TrackMenu(track, player, {
+                TrackMenu(true, track, player, {
                     player.seekTo(0L)
                     player.play()
                 }, !model.busy, model::toggleFavorite)

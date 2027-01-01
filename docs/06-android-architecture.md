@@ -43,6 +43,8 @@ Home and Library open Settings. Private audio preferences store the language, fa
 
 With crossfade disabled, Media3 advances normally. For a 1–12 second fade the service prepares the next item at zero volume and ramps both decks against the outgoing position. Each track contributes at most half its duration. Repeat-one and unknown durations use normal playback. Queue changes, seeks and manual pauses cancel the overlap. At handoff the service restores queue indices and shuffle order around the incoming item, transfers focus and the session, and records playback history.
 
+The service follows the active session on playback and deck swaps. Sleep deadlines use audio preferences. End-of-track mode disables overlap and pauses at item end. Selected paths persist separately for sequential rescans. Removing a source only changes future scans.
+
 Both decks request the same generated audio session ID. Equalizer levels map to device bands within hardware limits. BassBoost and Virtualizer are optional. Unsupported effects fail independently.
 
 ## Device checks

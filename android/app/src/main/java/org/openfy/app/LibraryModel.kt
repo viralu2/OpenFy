@@ -18,6 +18,18 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
     }
     var tracks by mutableStateOf(emptyList<Track>())
         private set
+    private val sources = app.getSharedPreferences("sources", 0)
+    var selected by mutableStateOf(sources.getStringSet("paths", emptySet()).orEmpty().toSortedSet())
+        private set
+    var progress by mutableStateOf(0f)
+        private set
+
+    fun selectFolder(path: String) {
+        if (busy) return
+        selected = (if (path in selected) selected - path else selected + path).toSortedSet()
+        sources.edit().putStringSet("paths", selected).apply()
+    }
+
     var folders by mutableStateOf(emptyList<File>())
     var busy by mutableStateOf(false)
         private set
@@ -62,7 +74,7 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
         folders = withContext(Dispatchers.IO) {
             val result = sortedSetOf<File>()
             val music = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
-            if (music.isDirectory) result.add(music)
+            val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             app.contentResolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 arrayOf(MediaStore.Audio.Media.DATA), null, null, null
@@ -71,7 +83,7 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
                     cursor.getString(0)?.let { File(it).parentFile }?.let { result.add(it) }
                 }
             }
-            result.toList()
+            listOf(music, downloads) + result
         }
         if (folders.isEmpty()) message = R.string.no_audio_folders_found
     }
@@ -82,13 +94,22 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
         tracks = tracks.map { if (it.id == track.id) updated else it }
     }
 
-    fun scan(folder: File) = load {
-        folders = emptyList()
-        val (report, updated) = withContext(Dispatchers.IO) {
-            library.scan(folder.path) to library.tracks()
+    fun scanAll() = load {
+        var indexed = 0L
+        var errors = 0
+        progress = 0f
+        selected.forEachIndexed { index, path ->
+            try {
+                val report = withContext(Dispatchers.IO) { library.scan(path) }
+                indexed += report.indexed.toLong()
+                errors += report.errors.size
+            } catch (error: LibraryException.File) {
+                errors++
+            }
+            progress = (index + 1f) / selected.size
         }
-        tracks = updated
-        arguments = arrayOf<Any>(report.indexed.toString(), report.errors.size)
+        tracks = withContext(Dispatchers.IO) { library.tracks() }
+        arguments = arrayOf<Any>(indexed.toString(), errors)
         message = R.string.report
     }
 }

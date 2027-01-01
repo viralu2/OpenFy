@@ -65,10 +65,8 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
     var settings by rememberSaveable { mutableStateOf(false) }
     UpdateAction(false)
     if (settings) {
-        SettingsScreen { settings = false }
-        return
-    }
-    Box(Modifier.fillMaxSize()) {
+        SettingsScreen(scan) { settings = false }
+    } else Box(Modifier.fillMaxSize()) {
         Scaffold(bottomBar = {
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(
                 WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
@@ -167,13 +165,26 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
         }
     if (model.folders.isNotEmpty()) {
         val dismiss = { model.folders = emptyList<java.io.File>() }
-        AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.choose_a_folder)) },
+        AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.music_folders)) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(model.folders) { folder ->
-                        Text(folder.path, Modifier.fillMaxWidth().clickable { model.scan(folder) }.padding(12.dp))
+                    items((model.folders.map { it.path } + model.selected).distinct()) { path ->
+                        Row(Modifier.fillMaxWidth().clickable(enabled = !model.busy) {
+                            model.selectFolder(path)
+                        }, verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(path in model.selected, null)
+                            Text(if (path in model.folders.take(2).map { it.path }) java.io.File(path).name else path, Modifier.padding(8.dp))
+                        }
+                    }
+                    item {
+                        if (model.busy) LinearProgressIndicator({ model.progress }, Modifier.fillMaxWidth())
+                        if (model.message != 0) Text(stringResource(model.message, *model.arguments))
                     }
                 }
-            }, confirmButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } })
+            }, confirmButton = {
+                TextButton(model::scanAll, enabled = !model.busy && model.selected.isNotEmpty()) {
+                    Text(stringResource(R.string.rescan_all))
+                }
+            }, dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.close)) } })
     }
 }

@@ -96,4 +96,4 @@
     <string name="back">Back</string>
     <string name="seconds">%1$d s</string>
     <string name="report">Tracks indexed: %1$s · Errors: %2$d</string>
-</resources>
+    <string name="sleep_timer">Sleep timer</string>\n    <string name="track_end">End of current track</string>\n    <string name="music_folders">Music folders</string>\n    <string name="rescan_all">Rescan all</string>\n    <string name="minutes15">15 min</string>\n    <string name="minutes30">30 min</string>\n    <string name="minutes45">45 min</string>\n    <string name="minutes60">60 min</string>\n</resources>

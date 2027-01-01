@@ -47,7 +47,31 @@ internal fun LocalizedContent(content: @Composable () -> Unit) {
         }
     }
     CompositionLocalProvider(language provides choice, LocalConfiguration provides config,
+        androidx.compose.ui.platform.LocalResources provides localized.resources,
         LocalContext provides localized, content = content)
+}
+
+@Composable
+internal fun SleepTimer() {
+    val prefs = LocalContext.current.audioPreferences()
+    val modes = listOf(0, 15, 30, 45, 60, -1)
+    var mode by remember { mutableIntStateOf(prefs.getInt("sleep", 0)) }
+    DisposableEffect(prefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "sleep") mode = prefs.getInt("sleep", 0)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    Column(Modifier.padding(horizontal = 12.dp)) {
+        Text(stringResource(R.string.sleep_timer))
+        Selector(listOf(R.string.off, R.string.minutes15, R.string.minutes30, R.string.minutes45,
+            R.string.minutes60, R.string.track_end), modes.indexOf(mode).coerceAtLeast(0)) {
+            val minutes = modes[it]
+            prefs.edit().putInt("sleep", minutes)
+                .putLong("deadline", System.currentTimeMillis() + minutes * 60000L).apply()
+        }
+    }
 }
 
 private val secondaryText = Color(0xFFA7A7A7)
@@ -121,7 +145,7 @@ private fun Selector(labels: List<Int>, selected: Int, enabled: Boolean = true, 
 }
 
 @Composable
-internal fun SettingsScreen(close: () -> Unit) {
+internal fun SettingsScreen(folders: () -> Unit, close: () -> Unit) {
     BackHandler(onBack = close)
     val context = LocalContext.current
     val prefs = context.audioPreferences()
@@ -143,6 +167,8 @@ internal fun SettingsScreen(close: () -> Unit) {
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
         }
         Section(R.string.playback) {
+            TextButton(folders) { Text(stringResource(R.string.music_folders)) }
+            SleepTimer()
             val fade = value("fade")
             val duration = if (fade == 0) stringResource(R.string.off) else stringResource(R.string.seconds, fade)
             SettingSlider(stringResource(R.string.crossfade), fade, duration, 0f..12f) { adjust("fade", it) }

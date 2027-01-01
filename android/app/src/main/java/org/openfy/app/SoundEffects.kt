@@ -22,28 +22,35 @@ internal val presets = listOf(
 )
 
 @Suppress("DEPRECATION")
-internal class SoundEffects(sessionId: Int) {
-    private val equalizer = runCatching { Equalizer(0, sessionId) }.getOrNull()
-    private val boost = runCatching { BassBoost(0, sessionId) }.getOrNull()
-    private val spatial = runCatching { Virtualizer(0, sessionId) }.getOrNull()
+internal class SoundEffects(val sessionId: Int) {
+    private fun <T> safely(name: String, action: () -> T): T? = try {
+        action()
+    } catch (error: RuntimeException) {
+        android.util.Log.w("OpenFyFX", "$name failed on session $sessionId", error)
+        null
+    }
+
+    private val equalizer = safely("Equalizer") { Equalizer(0, sessionId) }
+    private val boost = safely("BassBoost") { BassBoost(0, sessionId) }
+    private val spatial = safely("Virtualizer") { Virtualizer(0, sessionId) }
 
     fun apply(prefs: SharedPreferences) {
         val enabled = prefs.getBoolean("enabled", false)
         val bass = prefs.getInt("bass", 0)
         val treble = prefs.getInt("treble", 0)
-        runCatching {
+        safely("boost") {
             boost?.apply {
                 setStrength((bass * 10).toShort())
-                setEnabled(enabled && bass > 0)
+                setEnabled(enabled)
             }
         }
-        runCatching {
+        safely("spatial") {
             spatial?.apply {
                 setStrength((treble * 5).toShort())
-                setEnabled(enabled && treble > 0)
+                setEnabled(enabled)
             }
         }
-        runCatching {
+        safely("equalizer") {
             equalizer?.apply {
                 val range = bandLevelRange
                 val count = numberOfBands.toInt()
@@ -63,6 +70,6 @@ internal class SoundEffects(sessionId: Int) {
     }
 
     fun release() {
-        listOf(equalizer, boost, spatial).forEach { runCatching { it?.release() } }
+        listOf(equalizer, boost, spatial).forEach { safely("release") { it?.release() } }
     }
 }

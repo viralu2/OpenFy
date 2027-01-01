@@ -94,17 +94,18 @@ fun TrackRow(track: Track, active: Boolean, player: Player?, play: () -> Unit,
         }
         Text(track.durationMs?.let(::clockTime) ?: "--:--", style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TrackMenu(track, player, play, editable, toggle)
+        TrackMenu(false, track, player, play, editable, toggle)
     }
 }
 
 @Composable
-fun TrackMenu(track: Track, player: Player?, play: () -> Unit, editable: Boolean, toggle: (Track) -> Unit) {
+fun TrackMenu(nowPlaying: Boolean, track: Track, player: Player?, play: () -> Unit, editable: Boolean, toggle: (Track) -> Unit) {
     var open by remember(track.id) { mutableStateOf(false) }
     var details by remember(track.id) { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.track_menu)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (nowPlaying) org.openfy.app.ui.screens.SleepTimer()
             DropdownMenuItem({ Text(stringResource(R.string.play_now)) }, { open = false
                 play()
             }, enabled = player != null)

@@ -34,8 +34,27 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
 
     private lateinit var history: PlaybackHistory
     private val listener = object : Player.Listener {
+        private var pauseReason = 0
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            pauseReason = reason
+        }
+
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            bindEffects()
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             if (player !== active) return
+            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
+                (player.isPlaying && events.contains(Player.EVENT_IS_PLAYING_CHANGED))) {
+                bindEffects()
+            }
+            if (sleepMode == -1 && (player.playbackState == Player.STATE_ENDED ||
+                    pauseReason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
+                    events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED))) {
+                expire()
+            }
             if (events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_TIMELINE_CHANGED,
                     Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
                     Player.EVENT_PLAYBACK_PARAMETERS_CHANGED) || !player.playWhenReady) {
@@ -60,7 +79,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
         active.addListener(listener)
         history = PlaybackHistory(this)
         active.addListener(history)
-        if (id > 0) effects = SoundEffects(id)
+        bindEffects()
         val activity = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
@@ -75,7 +94,39 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
             fadeMs = prefs.getInt("fade", 0).coerceIn(0, 12) * 1000L
             schedule()
         } else if (key == "locale") return
+        if (key == "sleep" || key == null) configureSleep()
         effects?.apply(prefs)
+    }
+
+    private fun bindEffects() {
+        val id = active.audioSessionId
+        if (effects?.sessionId != id) {
+            effects?.release()
+            effects = if (id > 0) SoundEffects(id) else null
+        }
+        effects?.apply(prefs)
+    }
+
+    private var sleepMode = 0
+    private val timeout = Runnable { expire() }
+
+    private fun configureSleep() {
+        handler.removeCallbacks(timeout)
+        sleepMode = prefs.getInt("sleep", 0)
+        active.setPauseAtEndOfMediaItems(sleepMode == -1)
+        if (sleepMode == -1) cancelFade()
+        if (sleepMode > 0) {
+            val remaining = prefs.getLong("deadline", 0) - System.currentTimeMillis()
+            if (remaining <= 0) expire() else handler.postDelayed(timeout, remaining)
+        }
+        schedule()
+    }
+
+    private fun expire() {
+        prefs.edit().remove("sleep").remove("deadline").apply()
+        cancelFade()
+        active.pause()
+
     }
 
     private fun cancelFade() {
@@ -90,7 +141,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
 
     private fun schedule(delay: Long = 0) {
         handler.removeCallbacks(tick)
-        if (fadeMs > 0 && active.isPlaying) handler.postDelayed(tick, delay)
+        if (sleepMode != -1 && fadeMs > 0 && active.isPlaying) handler.postDelayed(tick, delay)
     }
 
     private val tick = Runnable { advanceFade() }
@@ -167,6 +218,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
         incoming.setAudioAttributes(attributes, true)
         incoming.volume = master
         active = incoming
+        bindEffects()
         standby = outgoing
         target = C.INDEX_UNSET
         overlap = 0
@@ -189,6 +241,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         active.removeListener(listener)
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(timeout)
         session.release()
         effects?.release()
         active.release()
