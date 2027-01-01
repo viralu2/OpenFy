@@ -1,6 +1,7 @@
 package org.openfy.app.ui.screens
 
 import android.content.res.Configuration
+import android.view.ContextThemeWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -33,7 +34,11 @@ internal fun LocalizedContent(content: @Composable () -> Unit) {
     val config = remember(system, tag) {
         Configuration(system).apply { if (tag.isNotEmpty()) setLocale(Locale.forLanguageTag(tag)) }
     }
-    val localized = remember(context, config) { context.createConfigurationContext(config) }
+    val localized = remember(context, config, tag) {
+        if (tag.isEmpty()) context else ContextThemeWrapper(context, 0).apply {
+            applyOverrideConfiguration(config)
+        }
+    }
     CompositionLocalProvider(language provides choice, LocalConfiguration provides config,
         LocalContext provides localized, content = content)
 }

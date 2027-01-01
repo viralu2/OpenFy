@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.activity.enableEdgeToEdge
@@ -25,7 +26,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { LocalizedContent { OpenFyTheme { LibraryScreen(model, controller) } } }
+        setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides this@MainActivity) {
+                LocalizedContent {
+                    OpenFyTheme { LibraryScreen(model, controller) }
+                }
+            }
+        }
     }
 
     override fun onStart() {
