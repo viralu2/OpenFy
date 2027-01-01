@@ -96,4 +96,28 @@
     <string name="back">Back</string>
     <string name="seconds">%1$d s</string>
     <string name="report">Tracks indexed: %1$s · Errors: %2$d</string>
-    <string name="sleep_timer">Sleep timer</string>\n    <string name="track_end">End of current track</string>\n    <string name="music_folders">Music folders</string>\n    <string name="rescan_all">Rescan all</string>\n    <string name="minutes15">15 min</string>\n    <string name="minutes30">30 min</string>\n    <string name="minutes45">45 min</string>\n    <string name="minutes60">60 min</string>\n</resources>
+    <string name="sleep_timer">Sleep timer</string>\n    <string name="track_end">End of current track</string>\n    <string name="music_folders">Music folders</string>\n    <string name="rescan_all">Rescan all</string>\n    <string name="minutes15">15 min</string>\n    <string name="minutes30">30 min</string>\n    <string name="minutes45">45 min</string>\n    <string name="minutes60">60 min</string>\n    <string name="titles">Tracks</string>
+    <string name="albums">Albums</string>
+    <string name="artists">Artists</string>
+    <string name="playlists">Playlists</string>
+    <string name="empty_lists">No playlists yet</string>
+    <string name="song_count">Tracks · %1$d</string>
+    <string name="summary_tracks">Tracks · %1$d  ·  %2$s</string>
+    <string name="shuffle_tracks">Shuffle</string>
+    <string name="sources">Extensions &amp; Sources</string>
+    <string name="archive_name">Internet Archive · Netlabels</string>
+    <string name="rights">Only releases marked CC0 by the uploader are listed. Check rights before saving or sharing. Streaming and downloads use data.</string>
+    <string name="active_source">Active</string>
+    <string name="available_source">Available</string>
+    <string name="trending">Trending this week</string>
+    <string name="results">Search results</string>
+    <string name="destination">Save to %1$s</string>
+    <string name="source_error">Source unavailable · Retry</string>
+    <string name="cc_zero">CC0 1.0</string>
+    <string name="preview_song">Preview</string>
+    <string name="stop_sample">Stop preview</string>
+    <string name="get_song">Download track</string>
+    <string name="saved_song">Saved to your library</string>
+    <string name="index_failed">File saved, indexing failed</string>
+    <string name="save_failed">Download failed. Check folder access and connection.</string>
+</resources>

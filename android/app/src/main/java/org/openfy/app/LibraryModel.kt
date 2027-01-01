@@ -18,6 +18,8 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
     }
     var tracks by mutableStateOf(emptyList<Track>())
         private set
+    var playlists by mutableStateOf(emptyList<uniffi.openfy_ffi.LocalPlaylist>())
+        private set
     private val sources = app.getSharedPreferences("sources", 0)
     var selected by mutableStateOf(sources.getStringSet("paths", emptySet()).orEmpty().toSortedSet())
         private set
@@ -37,7 +39,10 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
     var arguments = emptyArray<Any>()
 
     init {
-        load { tracks = withContext(Dispatchers.IO) { library.tracks() } }
+        load {
+            tracks = withContext(Dispatchers.IO) { library.tracks() }
+            playlists = withContext(Dispatchers.IO) { library.playlists() }
+        }
     }
 
     private fun load(action: suspend () -> Unit) {
@@ -92,6 +97,40 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
         val updated = track.copy(favorite = !track.favorite)
         withContext(Dispatchers.IO) { library.setFavorite(track.id, updated.favorite) }
         tracks = tracks.map { if (it.id == track.id) updated else it }
+    }
+
+    val musicDirectory = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+    val defaultDestination = if (android.os.Build.VERSION.SDK_INT >= 30) musicDirectory
+        else File(app.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: app.filesDir, "OpenFy")
+
+    var downloading by mutableStateOf(false)
+        private set
+
+    internal fun download(song: Recording, folder: File) = load {
+        downloading = true
+        progress = 0f
+        try {
+            val file = withContext(Dispatchers.IO) {
+                app.saveRecording(song, folder) { fraction ->
+                    progress = fraction
+                }
+            }
+            if (folder.path !in selected) {
+                selected = (selected + folder.path).toSortedSet()
+                sources.edit().putStringSet("paths", selected).apply()
+            }
+            tracks = withContext(Dispatchers.IO) {
+                library.scan(file.path)
+                library.tracks()
+            }
+            message = if (tracks.any { it.path == file.canonicalPath }) R.string.saved_song else R.string.index_failed
+        } catch (error: java.io.IOException) {
+            message = R.string.save_failed
+        } catch (error: SecurityException) {
+            message = R.string.save_failed
+        } finally {
+            downloading = false
+        }
     }
 
     fun scanAll() = load {

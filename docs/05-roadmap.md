@@ -28,3 +28,6 @@
   - [ ] Validate background handoff, transport controls, language changes and effect support on hardware
   - [ ] Verify update prompts, permission return and signed upgrades on Android 8 and 17
   - [ ] Verify contrast, cover fallback, system insets, gestures, queue edits and history on hardware
+  - [x] Library filters, collection details, repeat controls and Now Playing gestures
+  - [x] Source providers, CC0 catalog, preview and download indexing
+  - [ ] Verify playback gestures and source downloads on Android hardware

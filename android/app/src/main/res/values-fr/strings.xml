@@ -96,4 +96,28 @@
     <string name="back">Retour</string>
     <string name="seconds">%1$d s</string>
     <string name="report">Titres indexés %1$s · Erreurs %2$d</string>
-    <string name="sleep_timer">Minuteur de sommeil</string>\n    <string name="track_end">Fin du morceau en cours</string>\n    <string name="music_folders">Dossiers de musique</string>\n    <string name="rescan_all">Tout rescanner</string>\n    <string name="minutes15">15 min</string>\n    <string name="minutes30">30 min</string>\n    <string name="minutes45">45 min</string>\n    <string name="minutes60">60 min</string>\n</resources>
+    <string name="sleep_timer">Minuteur de sommeil</string>\n    <string name="track_end">Fin du morceau en cours</string>\n    <string name="music_folders">Dossiers de musique</string>\n    <string name="rescan_all">Tout rescanner</string>\n    <string name="minutes15">15 min</string>\n    <string name="minutes30">30 min</string>\n    <string name="minutes45">45 min</string>\n    <string name="minutes60">60 min</string>\n    <string name="titles">Titres</string>
+    <string name="albums">Albums</string>
+    <string name="artists">Artistes</string>
+    <string name="playlists">Playlists</string>
+    <string name="empty_lists">Aucune playlist</string>
+    <string name="song_count">Titres · %1$d</string>
+    <string name="summary_tracks">Titres · %1$d  ·  %2$s</string>
+    <string name="shuffle_tracks">Aléatoire</string>
+    <string name="sources">Extensions et sources</string>
+    <string name="archive_name">Internet Archive · Netlabels</string>
+    <string name="rights">Seules les publications signalées CC0 par la personne qui les a mises en ligne sont proposées. Vérifiez les droits avant tout téléchargement ou partage. La lecture et les téléchargements utilisent des données.</string>
+    <string name="active_source">Active</string>
+    <string name="available_source">Disponible</string>
+    <string name="trending">Tendances de la semaine</string>
+    <string name="results">Résultats de recherche</string>
+    <string name="destination">Enregistrer dans %1$s</string>
+    <string name="source_error">Source indisponible · Réessayer</string>
+    <string name="cc_zero">CC0 1.0</string>
+    <string name="preview_song">Écouter un extrait</string>
+    <string name="stop_sample">Arrêter la préécoute</string>
+    <string name="get_song">Télécharger le titre</string>
+    <string name="saved_song">Titre ajouté à la bibliothèque</string>
+    <string name="index_failed">Fichier enregistré, échec de l’indexation</string>
+    <string name="save_failed">Échec du téléchargement. Vérifiez les droits sur le dossier et la connexion.</string>
+</resources>

@@ -3,6 +3,12 @@ package org.openfy.app.ui.screens
 import androidx.compose.ui.res.stringResource
 import org.openfy.app.R
 
+import androidx.compose.animation.core.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -120,8 +126,38 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
     }
     var queue by remember { mutableStateOf(false) }
     if (queue) QueueSheet(player, revision) { queue = false }
+    val scale by animateFloatAsState(if (playing) 1f else .93f, spring(stiffness = 240f))
+    val limit = with(LocalDensity.current) { 108.dp.toPx() }
+    var pull by remember { mutableFloatStateOf(0f) }
+    val translation by animateFloatAsState(pull, spring(stiffness = 600f))
+    val dismiss by rememberUpdatedState(changeView)
+    val swipeDown = remember(limit) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (pull == 0f || available.y >= 0) return Offset.Zero
+                val delta = available.y.coerceAtLeast(-pull)
+                pull += delta
+                return Offset(0f, delta)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y <= 0) return Offset.Zero
+                pull += available.y
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pull == 0f) return Velocity.Zero
+                if (pull >= limit || available.y > limit * 8) dismiss() else pull = 0f
+                return available
+            }
+        }
+    }
     CompositionLocalProvider(LocalContentColor provides Color.White) {
-        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(
+        Column(Modifier.fillMaxSize().nestedScroll(swipeDown).graphicsLayer {
+            translationY = translation
+            alpha = (1f - translation / (limit * 3)).coerceIn(0f, 1f)
+        }.background(Brush.verticalGradient(
             listOf(artworkTint(track.cover), MaterialTheme.colorScheme.background)
         )).windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp)) {
@@ -135,10 +171,10 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
                 }, !model.busy, model::toggleFavorite)
             }
             Cover(track, Modifier.padding(vertical = 18.dp).widthIn(max = 400.dp)
-                .fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally))
+                .fillMaxWidth().aspectRatio(1f).graphicsLayer { scaleX = scale; scaleY = scale }.align(Alignment.CenterHorizontally))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(track.title, style = MaterialTheme.typography.headlineSmall)
+                    Text(track.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
                     Text(track.artist.ifBlank { stringResource(R.string.unknown_artist) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(track.album.ifBlank { stringResource(R.string.unknown_album) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -165,15 +201,13 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
                 Text(clockTime(drag?.let { (it * duration).toLong() } ?: position), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(clockTime(duration), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Controls(player, playing, next)
+            Controls(player, playing, next, player.repeatMode, player.shuffleModeEnabled)
         }
     }
 }
 
 @Composable
-private fun Controls(player: Player, playing: Boolean, next: Boolean) {
-    val shuffle = player.shuffleModeEnabled
-    val repeat = player.repeatMode
+private fun Controls(player: Player, playing: Boolean, next: Boolean, repeat: Int, shuffle: Boolean) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         IconButton({ player.shuffleModeEnabled = !shuffle }) {
@@ -203,5 +237,5 @@ private fun Controls(player: Player, playing: Boolean, next: Boolean) {
 
 @Composable
 private fun ModeIcon(icon: ImageVector, label: String, active: Boolean) {
-    Icon(icon, label, tint = if (active) MaterialTheme.colorScheme.primary else Color.White)
+    Icon(icon, label, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
 }

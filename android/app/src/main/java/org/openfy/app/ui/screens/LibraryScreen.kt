@@ -48,7 +48,10 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
             Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
     }
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
-    var favorites by rememberSaveable { mutableStateOf(false) }
+    var segment by rememberSaveable { mutableStateOf(R.string.titles) }
+    var detail by rememberSaveable { mutableStateOf<String?>(null) }
+    var sources by rememberSaveable { mutableStateOf(false) }
+    val favorites = segment == R.string.favorites
     var query by rememberSaveable { mutableStateOf("") }
     val home = rememberHome(model.tracks)
     val tracks = remember(model.tracks, tab, query, favorites, home) {
@@ -64,7 +67,9 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     UpdateAction(false)
-    if (settings) {
+    if (sources) {
+        Sources(model, player) { sources = false }
+    } else if (settings) {
         SettingsScreen(scan) { settings = false }
     } else Box(Modifier.fillMaxSize()) {
         Scaffold(bottomBar = {
@@ -75,7 +80,8 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                     Tab.entries.forEach { destination ->
                         NavigationBarItem(tab == destination, {
                             tab = destination
-                            favorites = false
+                            segment = R.string.titles
+                            detail = null
                         }, { Icon(destination.icon, null) }, label = { Text(stringResource(destination.label)) })
                     }
                 }
@@ -85,6 +91,9 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(tab.label), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
                     if (tab != Tab.Search) {
+                        IconButton({ sources = true }) {
+                            Icon(Icons.Default.Extension, stringResource(R.string.sources))
+                        }
                         IconButton({ settings = true }) {
                             Icon(Icons.Default.Settings, stringResource(R.string.settings))
                         }
@@ -101,7 +110,8 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                     Tab.Home -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FilledTonalButton({
-                                favorites = true
+                                segment = R.string.favorites
+                                detail = null
                                 tab = Tab.Library
                             }, Modifier.weight(1f)) {
                                 Icon(Icons.Default.Favorite, null)
@@ -113,7 +123,11 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                             }
                         }
                     }
-                    Tab.Library -> FilterChip(favorites, { favorites = !favorites }, { Text(stringResource(R.string.favorites)) })
+                    Tab.Library -> {
+                        CollectionBrowser(model, player, current, segment, detail,
+                            { segment = it; detail = null }, { detail = it })
+                        return@Column
+                    }
                     Tab.Search -> OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 12.dp),
                         placeholder = { Text(stringResource(R.string.title_artist_or_album)) }, singleLine = true,
                         shape = RoundedCornerShape(22.dp),

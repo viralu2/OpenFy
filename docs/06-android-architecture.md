@@ -58,3 +58,11 @@ Local builds default to 0.1.0 (1). Main and master pushes and manual runs publis
 At launch the app checks GitHub at most every six hours. Manual checks remain available. Confirmed downloads prefer OpenFy.apk, follow allowlisted HTTPS redirects and verify any manifest SHA-256 before FileProvider shares the APK with Android. Manifest errors or mismatches block installation.
 
 Set OPENFY_KEYSTORE_BASE64, OPENFY_KEYSTORE_PASSWORD, OPENFY_KEY_ALIAS and OPENFY_KEY_PASSWORD as CI secrets for signed releases. Gradle receives OPENFY_KEYSTORE_PATH for the decoded file. Missing secrets select debug builds. In-place upgrades require the same certificate across runs.
+
+## Collections and sources
+
+Library groups local tracks by album and album artist, or by artist. Playlist details resolve ordered IDs including duplicates. The controller cycles through off, all and one. Downward overscroll dismisses Now Playing.
+
+Register MusicSourceProvider implementations in musicSources. Internet Archive searches weekly Netlabels releases and checks CC0 again in item metadata before listing public MP3 files. Preview uses a temporary player while local playback is paused. Downloads stage in cache, verify byte count and publish through MediaStore in Music or a selected Music subfolder on Android 11+. Older versions use app storage. The library scans the saved file and refreshes SQLite results.
+
+Verify preview interruption, transfer failure, duplicate names, folder access and playback after a restart on a device.
