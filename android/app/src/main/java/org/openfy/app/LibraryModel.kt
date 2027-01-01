@@ -103,16 +103,18 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
     val defaultDestination = if (android.os.Build.VERSION.SDK_INT >= 30) musicDirectory
         else File(app.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: app.filesDir, "OpenFy")
 
-    var downloading by mutableStateOf(false)
+    var downloadSize by mutableStateOf(0L)
+        private set
+    var downloadedBytes by mutableStateOf(0L)
         private set
 
     internal fun download(song: Recording, folder: File) = load {
-        downloading = true
-        progress = 0f
+        downloadedBytes = 0L
+        downloadSize = song.size
         try {
             val file = withContext(Dispatchers.IO) {
-                val saved = app.saveRecording(song, folder) { fraction ->
-                    progress = fraction
+                val saved = app.saveRecording(song, folder) { bytes ->
+                    downloadedBytes = bytes
                 }
                 app.getSharedPreferences("downloads", 0).edit().putBoolean(saved.path, true).apply()
                 saved
@@ -131,7 +133,7 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
         } catch (error: SecurityException) {
             message = R.string.save_failed
         } finally {
-            downloading = false
+            downloadSize = 0L
         }
     }
 

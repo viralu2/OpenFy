@@ -12,7 +12,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 internal suspend fun Context.saveRecording(
-    song: Recording, folder: File, report: (Float) -> Unit
+    song: Recording, folder: File, report: (Long) -> Unit
 ): File {
     val name = song.title.replace(Regex("[^\\p{L}\\p{N} _-]"), "_").take(80).ifBlank { "audio" } + ".mp3"
     val temp = File.createTempFile("audio", ".part", cacheDir)
@@ -31,7 +31,7 @@ internal suspend fun Context.saveRecording(
                         total += count
                         if (total > song.size) throw IOException()
                         output.write(buffer, 0, count)
-                        Snapshot.withMutableSnapshot { report(total.toFloat() / song.size) }
+                        Snapshot.withMutableSnapshot { report(total) }
                     }
                     if (total != song.size) throw IOException()
                 }

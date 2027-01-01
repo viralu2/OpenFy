@@ -31,7 +31,7 @@ Playlist IDs are ordered. removeTrack uses a zero-based position. importPlaylist
 
 OpenFyMediaService owns two ExoPlayer instances and one MediaSession. MainActivity connects its MediaController from onStart to onStop. Media3 supplies the notification and system transport controls. [Background playback](https://developer.android.com/media/media3/session/background-playback)
 
-PlaybackHistory records a play once per item transition once playback is active, including background playback. Pause and resume share a count. Private preferences store counts by library ID and the last 30 distinct IDs. Home resolves up to ten available tracks per history section. Monthly play counts use the local calendar month and library ID. The service checkpoints active listening milliseconds per track and month every 15 seconds and on pauses, transitions, deck swaps and shutdown. Home ranks the top five monthly tracks and leading artist by plays. Artist profiles use lifetime counts and recorded listening time. Selecting a row starts its section at the selected index. Search filters title, artist and album in memory. Favorites use the Rust library.
+PlaybackHistory records a play once per item transition once playback is active, including background playback. Pause and resume share a count. Private preferences store counts by library ID and the last 30 distinct IDs. Home resolves up to ten available tracks per history section. Monthly play counts use the local calendar month and library ID. The service checkpoints active listening milliseconds per track and month every 15 seconds and on pauses, transitions, deck swaps and shutdown. Home shows monthly hours and minutes and ranks the top five monthly tracks and leading artist by plays. Artist profiles use lifetime counts and recorded listening time. Selecting a row starts its section at the selected index. Search filters title, artist and album in memory. Favorites use the Rust library.
 
 The Compose theme supplies a white foreground outside Scaffold. Now Playing tints the dark background with 25% of the dominant color from a small software bitmap. Missing artwork uses a fixed dark fallback. The slider seeks on release. Swipe left on the mini-player to advance and right to go back.
 
@@ -63,7 +63,7 @@ Set OPENFY_KEYSTORE_BASE64, OPENFY_KEYSTORE_PASSWORD, OPENFY_KEY_ALIAS and OPENF
 
 Library groups local tracks by album and album artist, or by artist. Playlist details resolve ordered IDs including duplicates. The controller cycles through off, all and one. Downward overscroll dismisses Now Playing.
 
-Register MusicSourceProvider implementations in musicSources. Internet Archive searches weekly Netlabels releases and checks CC0 again in item metadata before listing public MP3 files. Preview uses a temporary player while local playback is paused. Downloads stage in cache, verify byte count and publish through MediaStore in Music or a selected Music subfolder on Android 11+. Older versions use app storage. The library scans the saved file and refreshes SQLite results.
+Register MusicSourceProvider implementations in musicSources. Internet Archive searches weekly Netlabels releases and checks CC0 again in item metadata before listing public MP3 files. Preview uses a temporary player while local playback is paused. Sources displays received and expected decimal megabytes with the percentage calculated from byte counts. Downloads stage in cache, verify byte count and publish through MediaStore in Music or a selected Music subfolder on Android 11+. Older versions use app storage. The library scans the saved file and refreshes SQLite results.
 
 Verify preview interruption, transfer failure, duplicate names, folder access and playback after a restart on a device.
 
@@ -73,7 +73,7 @@ Private display preferences persist the selected primary color, AMOLED surfaces 
 
 ## Artist information, lyrics and storage
 
-Online profiles send the artist name through NetworkAccess to Deezer for an exact name match and Wikipedia for an introductory extract. English and French extracts persist separately in private preferences. Coil reads local portraits keyed by artist name and uses them when cover decoding fails. Profiles show gradient initials until a photo loads.
+Artist names in track rows and both player views open the library profile and dismiss expanded playback. Online profiles send the artist name through NetworkAccess to Deezer for an exact name match and Wikipedia for an introductory extract. English and French extracts persist separately in private preferences. Coil reads local portraits keyed by artist name and uses them when cover decoding fails. Profiles show gradient initials until a photo loads.
 
 Now Playing reads a sibling file with the same base name and .lrc extension on the IO dispatcher. Each timestamp becomes a sorted millisecond cue. The player position drives highlighting and scrolling after seeks and transitions. Scoped storage may deny access to adjacent text files.
 

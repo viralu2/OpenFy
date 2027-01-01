@@ -164,7 +164,8 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp),
                                 contentPadding = PaddingValues(vertical = 8.dp)) {
                                 if (page == Tab.Home && !searching) item {
-                                    Text(stringResource(R.string.trends), style = MaterialTheme.typography.titleLarge)
+                                    Text(stringResource(R.string.trends), style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold)
                                     home.leader?.let { artist ->
                                         Text(stringResource(R.string.month_artist, artist.ifBlank { stringResource(R.string.unknown_artist) }),
                                             Modifier.clickable { visit(artist) }, color = MaterialTheme.colorScheme.primary)

@@ -184,7 +184,7 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(track.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
-                    Text(track.artist.ifBlank { stringResource(R.string.unknown_artist) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ArtistName(track)
                     Text(track.album.ifBlank { stringResource(R.string.unknown_album) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Favorite(track, !model.busy, model::toggleFavorite)

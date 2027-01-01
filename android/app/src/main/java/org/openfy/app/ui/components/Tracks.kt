@@ -61,14 +61,23 @@ fun Favorite(track: Track, enabled: Boolean, toggle: (Track) -> Unit) {
 }
 
 @Composable
+internal fun ArtistName(track: Track, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge) {
+    val visit = org.openfy.app.ui.screens.LocalArtist.current
+    Text(track.artist.ifBlank { stringResource(R.string.unknown_artist) },
+        Modifier.clickable { visit(track.artist) },
+        maxLines = 1, overflow = TextOverflow.Ellipsis,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, style = style)
+}
+
+@Composable
 fun Details(track: Track, modifier: Modifier, active: Boolean, error: Boolean = false) {
     Column(modifier) {
         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = if (active) MaterialTheme.colorScheme.primary else Color.White,
             style = MaterialTheme.typography.titleMedium)
-        Text(if (error) stringResource(R.string.playback_failed) else track.artist.ifBlank { stringResource(R.string.unknown_artist) },
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        if (error) Text(stringResource(R.string.playback_failed),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        else ArtistName(track, MaterialTheme.typography.bodySmall)
     }
 }
 

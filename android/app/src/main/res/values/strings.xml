@@ -63,6 +63,7 @@
     <string name="checking">Checking…</string>
     <string name="no_updates_found">No updates found.</string>
     <string name="downloading">Downloading: %1$d%%</string>
+    <string name="recording_progress">%1$.1f MB / %2$.1f MB (%3$d%%)</string>
     <string name="update_failed_try_github">Update failed. Try GitHub.</string>
     <string name="no_apk_available_in_the_app_view_the_release_on_github">No APK available in the app. View the release on GitHub.</string>
     <string name="settings">Settings</string>
@@ -141,7 +142,7 @@
     <string name="permission_body">Allow OpenFy to install apps in Settings. Installation will start when you return.</string>
     <string name="open_settings">Open settings</string>
     <string name="view_artist">View artist</string>
-    <string name="trends">My trends</string>
+    <string name="trends">Listening trends</string>
     <string name="month_artist">Top artist this month : %1$s</string>
     <string name="month_time">This month : %1$d h %2$d min</string>
     <string name="plays_count">Plays : %1$d</string>

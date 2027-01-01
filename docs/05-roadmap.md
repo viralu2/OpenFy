@@ -31,6 +31,7 @@
   - [ ] Verify contrast, cover fallback, system insets, gestures, queue edits and history on hardware
   - [x] Library filters, collection details, repeat controls and Now Playing gestures
   - [x] Source providers, CC0 catalog, preview and download indexing
+  - [x] Home listening trends, artist links in rows and players, and source download sizes
   - [ ] Verify playback gestures and source downloads on Android hardware
   - [x] Cached artist profiles, synchronized LRC playback, portrait fallback and image cache management
   - [x] Persistent four-tab navigation, grouped settings, adaptive collections and mini-player swipe feedback

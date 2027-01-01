@@ -1,4 +1,4 @@
-package org.openfy.app.ui.screens
+﻿package org.openfy.app.ui.screens
 
 import android.media.MediaPlayer
 import androidx.activity.compose.BackHandler
@@ -140,9 +140,11 @@ internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
                 }
             }
         }
-        if (model.downloading) {
-            LinearProgressIndicator({ model.progress }, Modifier.fillMaxWidth())
-            Text(stringResource(R.string.downloading, (model.progress * 100).toInt()))
+        val total = model.downloadSize
+        if (total > 0) {
+            val received = model.downloadedBytes
+            LinearProgressIndicator({ received.toFloat() / total }, Modifier.fillMaxWidth())
+            Text(stringResource(R.string.recording_progress, received / 1e6, total / 1e6, received * 100 / total))
         } else if (model.message != 0) Text(stringResource(model.message, *model.arguments))
         if (previewFailed) Text(stringResource(R.string.playback_failed))
         when {
