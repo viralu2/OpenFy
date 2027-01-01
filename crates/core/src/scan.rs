@@ -26,6 +26,9 @@ fn read(path:&Path,cache:&Path)->std::result::Result<Track,Box<dyn std::error::E
         track.song.artist=tag.artist().unwrap_or_default().into_owned();
         track.album=tag.album().unwrap_or_default().into_owned();
         track.album_artist=tag.get_string(ItemKey::AlbumArtist).unwrap_or_default().into();
+        track.gain_db = tag.get_string(ItemKey::ReplayGainTrackGain)
+            .and_then(|value| value.split_whitespace().next()?.parse::<f32>().ok())
+            .filter(|gain| gain.is_finite());
         track.number=tag.track();
         track.year=tag.get_string(ItemKey::RecordingDate)
             .or_else(||tag.get_string(ItemKey::Year))

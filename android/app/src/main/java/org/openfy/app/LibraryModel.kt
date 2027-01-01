@@ -71,6 +71,27 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun transfer(uri: android.net.Uri, restore: Boolean) = load {
+        arguments = emptyArray()
+        try {
+            withContext(Dispatchers.IO) {
+                if (restore) app.restoreLibrary(library, uri)
+                else app.backupLibrary(library, uri)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            message = R.string.backup_failed
+            return@load
+        }
+        if (restore) {
+            allTracks = withContext(Dispatchers.IO) { library.tracks() }
+            playlists = withContext(Dispatchers.IO) { library.playlists() }
+            artworkRevision++
+        }
+        message = if (restore) R.string.restored else R.string.backup_saved
+    }
+
     private fun load(action: suspend () -> Unit) {
         if (busy) return
         busy = true

@@ -55,7 +55,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val tabState = rememberSaveableStateHolder()
-    val home = rememberHome(model.tracks)
+    val home = rememberHome(model.allTracks)
     val tracks = remember(model.tracks, query, searching) {
         if (searching && query.isNotBlank()) model.tracks.filter {
                 it.title.contains(query, true) || it.artist.contains(query, true) || it.album.contains(query, true)

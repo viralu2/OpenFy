@@ -192,4 +192,14 @@
     <string name="spotify_denied">Check the token and playlist permissions.</string>
     <string name="spotify_failed">Check the Spotify link and internet connection.</string>
     <string name="export_failed">Check the file and playlist name.</string>
+    <string name="folder_browser">Folders</string>
+    <string name="recently_added">Recently added</string>
+    <string name="never_played">Never played</string>
+    <string name="normalize_volume">Volume normalization</string>
+    <string name="backup_db">Back up database</string>
+    <string name="restore_db">Restore database</string>
+    <string name="replace_library">Replace the library, favorites and playback history with this backup?</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="restored">Library restored</string>
+    <string name="backup_failed">Backup or restore failed</string>
 </resources>

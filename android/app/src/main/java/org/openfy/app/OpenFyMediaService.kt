@@ -26,7 +26,12 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
     private var fadeMs = 0L
     private var target = C.INDEX_UNSET
     private var overlap = 0L
-    private var master = 1f
+    private fun level(deck: ExoPlayer): Float {
+        if (!prefs.getBoolean("normalize", false)) return 1f
+        val gain = deck.currentMediaItem?.mediaMetadata?.extras?.getFloat("gainDb", 0f) ?: 0f
+        // Reserve 6 dB for quieter tracks and never amplify above unity.
+        return Math.pow(10.0, (gain.coerceIn(-24f, 6f) - 6.0) / 20.0).toFloat()
+    }
     private val attributes = AudioAttributes.Builder()
         .setUsage(C.USAGE_MEDIA)
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -62,6 +67,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
             } else if (!player.isPlaying) {
                 standby.pause()
             }
+            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) active.volume = level(active)
             schedule()
         }
     }
@@ -89,6 +95,12 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
     }
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
+        if (key == "normalize") {
+            cancelFade()
+            active.volume = level(active)
+            schedule()
+            return
+        }
         if (key == null || key == "fade") {
             cancelFade()
             fadeMs = prefs.getInt("fade", 0).coerceIn(0, 12) * 1000L
@@ -142,7 +154,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
         standby.stop()
         standby.clearMediaItems()
         standby.pause()
-        active.volume = master
+        active.volume = level(active)
         overlap = 0
     }
 
@@ -168,7 +180,6 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
         if (target == C.INDEX_UNSET) {
             target = next
             standby.playbackParameters = active.playbackParameters
-            master = active.volume
             standby.volume = 0f
             standby.setMediaItem(active.getMediaItemAt(next))
             standby.prepare()
@@ -178,7 +189,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
             return
         }
         if (standby.playbackState != Player.STATE_READY || standby.duration <= 0) {
-            active.volume = master
+            active.volume = level(active)
             schedule(30)
             return
         }
@@ -194,8 +205,8 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
         if (overlap == 0L) overlap = left
         if (!standby.playWhenReady) standby.play()
         val fraction = (1f - left.toFloat() / overlap).coerceIn(0f, 1f)
-        active.volume = master * (1f - fraction)
-        standby.volume = master * fraction
+        active.volume = level(active) * (1f - fraction)
+        standby.volume = level(standby) * fraction
         if (left <= 55 && standby.isPlaying) finishFade() else schedule(16)
     }
 
@@ -224,7 +235,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
         outgoing.pause()
         outgoing.setAudioAttributes(attributes, false)
         incoming.setAudioAttributes(attributes, true)
-        incoming.volume = master
+        incoming.volume = level(incoming)
         active = incoming
         bindEffects()
         standby = outgoing

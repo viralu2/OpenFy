@@ -54,6 +54,8 @@ pub struct Track {
     pub duration_ms: Option<i64>,
     pub codec: Option<String>,
     pub bitrate_kbps: Option<u32>,
+    pub added_at: Option<i64>,
+    pub gain_db: Option<f32>,
     pub sample_rate: Option<u32>,
     pub isrc: Option<String>,
     pub path: String,
@@ -125,6 +127,12 @@ impl MusicLibrary {
             cache,
         }))
     }
+    pub fn snapshot(&self, path: String) -> Result<()> {
+        Ok(self.lock()?.snapshot(&path)?)
+    }
+    pub fn restore(&self, path: String) -> Result<()> {
+        Ok(self.lock()?.restore(&path)?)
+    }
     pub fn scan(&self, folder: String) -> Result<ScanReport> {
         valid(&folder)?;
         let db = self.lock()?;
@@ -151,6 +159,8 @@ impl MusicLibrary {
                 duration_ms: t.song.duration_ms,
                 codec: Some(t.codec).filter(|name| !name.is_empty()),
                 bitrate_kbps: t.bitrate.filter(|&value| value > 0),
+                added_at: t.added_at,
+                gain_db: t.gain_db,
                 sample_rate: t.sample_rate,
                 isrc: t.song.isrc,
                 path: display(t.path),

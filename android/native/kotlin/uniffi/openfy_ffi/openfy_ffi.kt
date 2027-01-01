@@ -106,17 +106,17 @@ internal open class ForeignBytes : Structure() {
 // Both take the identical zero-copy path: a direct `ByteBuffer`'s native
 // address is handed to Rust as a borrow for the duration of the (synchronous)
 // call. For `&mut [u8]` arguments Rust may WRITE through this pointer, and the
-// writes land directly in the caller's `ByteBuffer` — there is no read-only
+// writes land directly in the caller's `ByteBuffer` â€” there is no read-only
 // direct-buffer distinction at the JNA layer, so callers that pass a buffer
 // they expect to stay unmodified must not use a `&mut [u8]` function.
 //
-// Only `lower` is valid — zero-copy byte buffers only flow foreign -> Rust,
+// Only `lower` is valid â€” zero-copy byte buffers only flow foreign -> Rust,
 // and only in argument position. `lift`, `read`, `write`, and
 // `allocationSize` have no sound implementation here and all panic at
 // runtime. The `FfiConverter` interface is implemented so that the
 // compiler enforces the full method set (rather than relying on eyeball).
 //
-// The provided `ByteBuffer` MUST be direct — only direct buffers have a
+// The provided `ByteBuffer` MUST be direct â€” only direct buffers have a
 // stable native address that JNA can expose via `getDirectBufferPointer`.
 // Rust borrows [position, limit); position and limit are not changed.
 // The returned `ForeignBytes.ByValue` is only valid for the duration of
@@ -753,11 +753,15 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_openfy_ffi_checksum_method_musiclibrary_rename_playlist(
     ): Int
+    external fun uniffi_openfy_ffi_checksum_method_musiclibrary_restore(
+    ): Int
     external fun uniffi_openfy_ffi_checksum_method_musiclibrary_scan(
     ): Int
     external fun uniffi_openfy_ffi_checksum_method_musiclibrary_search(
     ): Int
     external fun uniffi_openfy_ffi_checksum_method_musiclibrary_set_favorite(
+    ): Int
+    external fun uniffi_openfy_ffi_checksum_method_musiclibrary_snapshot(
     ): Int
     external fun uniffi_openfy_ffi_checksum_method_musiclibrary_tracks(
     ): Int
@@ -810,11 +814,15 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_openfy_ffi_fn_method_musiclibrary_rename_playlist(`ptr`: Long,`name`: RustBuffer.ByValue,`newName`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_openfy_ffi_fn_method_musiclibrary_restore(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer,
+    ): Unit
     external fun uniffi_openfy_ffi_fn_method_musiclibrary_scan(`ptr`: Long,`folder`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_openfy_ffi_fn_method_musiclibrary_search(`ptr`: Long,`query`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_openfy_ffi_fn_method_musiclibrary_set_favorite(`ptr`: Long,`id`: Long,`on`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_openfy_ffi_fn_method_musiclibrary_snapshot(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer,
     ): Unit
     external fun uniffi_openfy_ffi_fn_method_musiclibrary_tracks(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -967,6 +975,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_openfy_ffi_checksum_method_musiclibrary_rename_playlist() and 0xFFFF) != 29704) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_openfy_ffi_checksum_method_musiclibrary_restore() and 0xFFFF) != 44467) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_openfy_ffi_checksum_method_musiclibrary_scan() and 0xFFFF) != 4980) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -974,6 +985,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_openfy_ffi_checksum_method_musiclibrary_set_favorite() and 0xFFFF) != 49737) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_openfy_ffi_checksum_method_musiclibrary_snapshot() and 0xFFFF) != 61221) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_openfy_ffi_checksum_method_musiclibrary_tracks() and 0xFFFF) != 1197) {
@@ -1118,11 +1132,11 @@ private fun UniffiCleaner.Companion.create(): UniffiCleaner =
         // For safety's sake: if the library hasn't been run in android_cleaner = true
         // mode, but is being run on Android, then we still need to think about
         // Android API versions.
-        // So we check if java.lang.ref.Cleaner is there, and use that…
+        // So we check if java.lang.ref.Cleaner is there, and use thatâ€¦
         java.lang.Class.forName("java.lang.ref.Cleaner")
         JavaLangRefCleaner()
     } catch (e: ClassNotFoundException) {
-        // … otherwise, fallback to the JNA cleaner.
+        // â€¦ otherwise, fallback to the JNA cleaner.
         UniffiJnaCleaner()
     }
 
@@ -1205,6 +1219,29 @@ public object FfiConverterLong: FfiConverter<Long, Long> {
 
     override fun write(value: Long, buf: ByteBuffer) {
         buf.putLong(value)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterFloat: FfiConverter<Float, Float> {
+    override fun lift(value: Float): Float {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Float {
+        return buf.getFloat()
+    }
+
+    override fun lower(value: Float): Float {
+        return value
+    }
+
+    override fun allocationSize(value: Float) = 4UL
+
+    override fun write(value: Float, buf: ByteBuffer) {
+        buf.putFloat(value)
     }
 }
 
@@ -1406,12 +1443,16 @@ public interface MusicLibraryInterface {
     
     fun `renamePlaylist`(`name`: kotlin.String, `newName`: kotlin.String)
     
+    fun `restore`(`path`: kotlin.String)
+
     fun `scan`(`folder`: kotlin.String): ScanReport
     
     fun `search`(`query`: kotlin.String): List<Track>
     
     fun `setFavorite`(`id`: kotlin.Long, `on`: kotlin.Boolean)
     
+    fun `snapshot`(`path`: kotlin.String)
+
     fun `tracks`(): List<Track>
     
     companion object
@@ -1681,6 +1722,20 @@ open class MusicLibrary: Disposable, AutoCloseable, MusicLibraryInterface
     
 
     
+    @Throws(LibraryException::class)override fun `restore`(`path`: kotlin.String)
+        =
+    callWithHandle {
+    uniffiRustCallWithError(LibraryException) { _status ->
+    UniffiLib.uniffi_openfy_ffi_fn_method_musiclibrary_restore(
+        it,
+
+        FfiConverterString.lower(`path`),_status)
+}
+    }
+
+
+
+
     @Throws(LibraryException::class)override fun `scan`(`folder`: kotlin.String): ScanReport {
             return FfiConverterTypeScanReport.lift(
     callWithHandle {
@@ -1726,6 +1781,20 @@ open class MusicLibrary: Disposable, AutoCloseable, MusicLibraryInterface
     
 
     
+    @Throws(LibraryException::class)override fun `snapshot`(`path`: kotlin.String)
+        =
+    callWithHandle {
+    uniffiRustCallWithError(LibraryException) { _status ->
+    UniffiLib.uniffi_openfy_ffi_fn_method_musiclibrary_snapshot(
+        it,
+
+        FfiConverterString.lower(`path`),_status)
+}
+    }
+
+
+
+
     @Throws(LibraryException::class)override fun `tracks`(): List<Track> {
             return FfiConverterSequenceTypeTrack.lift(
     callWithHandle {
@@ -1958,6 +2027,10 @@ data class Track (
     , 
     var `bitrateKbps`: kotlin.UInt?
     , 
+    var `addedAt`: kotlin.Long?
+    ,
+    var `gainDb`: kotlin.Float?
+    ,
     var `sampleRate`: kotlin.UInt?
     , 
     var `isrc`: kotlin.String?
@@ -1991,6 +2064,8 @@ public object FfiConverterTypeTrack: FfiConverterRustBuffer<Track> {
             FfiConverterOptionalLong.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalUInt.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalFloat.read(buf),
             FfiConverterOptionalUInt.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterString.read(buf),
@@ -2008,6 +2083,8 @@ public object FfiConverterTypeTrack: FfiConverterRustBuffer<Track> {
             FfiConverterOptionalLong.allocationSize(value.`durationMs`) +
             FfiConverterOptionalString.allocationSize(value.`codec`) +
             FfiConverterOptionalUInt.allocationSize(value.`bitrateKbps`) +
+            FfiConverterOptionalLong.allocationSize(value.`addedAt`) +
+            FfiConverterOptionalFloat.allocationSize(value.`gainDb`) +
             FfiConverterOptionalUInt.allocationSize(value.`sampleRate`) +
             FfiConverterOptionalString.allocationSize(value.`isrc`) +
             FfiConverterString.allocationSize(value.`path`) +
@@ -2024,6 +2101,8 @@ public object FfiConverterTypeTrack: FfiConverterRustBuffer<Track> {
             FfiConverterOptionalLong.write(value.`durationMs`, buf)
             FfiConverterOptionalString.write(value.`codec`, buf)
             FfiConverterOptionalUInt.write(value.`bitrateKbps`, buf)
+            FfiConverterOptionalLong.write(value.`addedAt`, buf)
+            FfiConverterOptionalFloat.write(value.`gainDb`, buf)
             FfiConverterOptionalUInt.write(value.`sampleRate`, buf)
             FfiConverterOptionalString.write(value.`isrc`, buf)
             FfiConverterString.write(value.`path`, buf)
@@ -2268,6 +2347,38 @@ public object FfiConverterOptionalLong: FfiConverterRustBuffer<kotlin.Long?> {
         } else {
             buf.put(1)
             FfiConverterLong.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalFloat: FfiConverterRustBuffer<kotlin.Float?> {
+    override fun read(buf: ByteBuffer): kotlin.Float? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterFloat.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Float?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterFloat.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Float?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterFloat.write(value, buf)
         }
     }
 }

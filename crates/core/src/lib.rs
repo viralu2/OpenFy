@@ -48,6 +48,8 @@ pub struct Track {
     pub year:Option<u32>,
     pub bitrate:Option<u32>,
     #[serde(default)]
+    pub added_at: Option<i64>,
+    pub gain_db: Option<f32>,
     pub sample_rate:Option<u32>,
     pub codec:String,
     pub cover:Option<String>,
@@ -91,13 +93,58 @@ impl Library {
         }
         Ok(Self(db))
     }
+    pub fn snapshot(&self, path: &str) -> Result<()> {
+        self.0.execute("VACUUM INTO ?", [path])?;
+        Ok(())
+    }
+
+    pub fn restore(&mut self, path: &str) -> Result<()> {
+        let source = Self::open_read_only(path)?;
+        if source.0.query_row("PRAGMA integrity_check", [], |row| row.get::<_, String>(0))? != "ok" {
+            return Err(Error::Schema);
+        }
+        let tx = self.0.transaction()?;
+        tx.execute_batch("DELETE FROM playlists; DELETE FROM tracks;")?;
+        let mut tracks = source.0.prepare("SELECT id,path,data,favorite FROM tracks")?;
+        let mut rows = tracks.query([])?;
+        while let Some(row) = rows.next()? {
+            let track: Track = serde_json::from_str(&row.get::<_, String>(2)?)?;
+            if track.path != row.get::<_, String>(1)? {
+                return Err(Error::Schema);
+            }
+            tx.execute("INSERT INTO tracks(id,path,data,title,artist,hash,terms,favorite)
+                VALUES(?,?,'','','','','',?)",
+                params![row.get::<_,i64>(0)?,track.path,row.get::<_,i64>(3)?])?;
+            tx.execute("UPDATE tracks SET data=? WHERE path=?",
+                params![serde_json::to_string(&track)?,track.path])?;
+            // Rebuild search fields using the current normalization rules.
+            Self::write_track(&tx, &track)?;
+        }
+        let mut names = source.0.prepare("SELECT name FROM playlists")?;
+        for name in names.query_map([], |row| row.get::<_,String>(0))? {
+            tx.execute("INSERT INTO playlists VALUES(?)", [name?])?;
+        }
+        let mut entries = source.0.prepare("SELECT name,pos,track FROM entries")?;
+        let mut rows = entries.query([])?;
+        while let Some(row) = rows.next()? {
+            tx.execute("INSERT INTO entries VALUES(?,?,?)",
+                params![row.get::<_,String>(0)?,row.get::<_,i64>(1)?,row.get::<_,i64>(2)?])?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn upsert(&self,t:&Track)->Result<i64>{
+        Self::write_track(&self.0,t)
+    }
+    fn write_track(db: &Connection,t:&Track)->Result<i64>{
         let title=normalize(&t.song.title);
         let artist=normalize(&t.song.artist);
         let terms=format!("{} {} {} {}",title,artist,normalize(&t.album),normalize(&t.album_artist));
-        Ok(self.0.query_row("INSERT INTO tracks(path,data,title,artist,ms,isrc,hash,terms)
-            VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET
-            data=excluded.data,title=excluded.title,artist=excluded.artist,ms=excluded.ms,
+        Ok(db.query_row("INSERT INTO tracks(path,data,title,artist,ms,isrc,hash,terms)
+            VALUES(?,json_set(?, '$.added_at', unixepoch()),?,?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET
+            data=json_set(excluded.data, '$.added_at',
+                coalesce(json_extract(tracks.data,'$.added_at'),unixepoch())),title=excluded.title,artist=excluded.artist,ms=excluded.ms,
             isrc=excluded.isrc,hash=excluded.hash,terms=excluded.terms RETURNING id",
             params![t.path,serde_json::to_string(t)?,title,artist,t.song.duration_ms,code(&t.song),t.hash,terms],
             |r|r.get(0))?)
@@ -192,6 +239,34 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn snapshot_preserves_library_and_rejects_bad_records() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("openfy-{}.db", std::process::id()));
+        let file = path.to_str().ok_or(Error::Schema)?;
+        let mut db = Library::open(":memory:")?;
+        let track = Track { path: "audio/song.flac".into(), gain_db: Some(-3.5), ..Default::default() };
+        let id = db.upsert(&track)?;
+        db.0.execute("UPDATE tracks SET data=json_set(data,'$.added_at',123)", [])?;
+        db.upsert(&track)?;
+        db.favorite(id, true)?;
+        db.save(&Playlist { name: "mix".into(), tracks: vec![id, id] })?;
+        db.snapshot(file)?;
+        db.favorite(id, false)?;
+        db.restore(file)?;
+        let records = db.search_with_favorites("")?;
+        assert_eq!(records[0].0, id);
+        assert_eq!(records[0].1.added_at, Some(123));
+        assert_eq!(records[0].1.gain_db, Some(-3.5));
+        assert!(records[0].2);
+        assert_eq!(db.playlist("mix")?.tracks, vec![id, id]);
+        Connection::open(file)?.execute("UPDATE tracks SET data='invalid'", [])?;
+        let result = db.restore(file);
+        std::fs::remove_file(path)?;
+        assert!(result.is_err());
+        assert_eq!(db.playlist("mix")?.tracks, vec![id, id]);
+        Ok(())
+    }
+
     #[test]
     fn legacy_track_without_sample_rate() -> Result<()> {
         let mut record = serde_json::to_value(Track::default())?;

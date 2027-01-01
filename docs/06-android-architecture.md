@@ -96,3 +96,13 @@ The activity registers the accelerometer with the connected controller while sta
 Browsing and search keep the first row for each trimmed, lowercased title and artist with matching duration in milliseconds. Unknown durations retain individual IDs. Playlists and current playback resolve the complete index.
 
 Online artwork refresh runs in the library view model on Dispatchers.IO. It rescans files with missing covers and requests new Deezer portraits for distinct track and album artist names. Existing portraits survive failed downloads. A revision invalidates Compose image views after refresh. Offline mode disables the action.
+
+## Folders, smart playlists and normalization
+
+The Folders chip uses full parent paths from the complete index, including duplicate recordings. CollectionBrowser shares track selection and queue playback across folders and playlists. Smart lists use the last 30 days of first indexing, SQLite favorites and zero lifetime plays. Legacy tracks acquire an indexing date and ReplayGain tags on rescan.
+
+The optional playback switch reads track gain in dB from MediaItem extras. Each deck uses its own gain before the fade multiplier. Gain is limited to -24 through +6 dB with a -6 dB preamp and a unity ceiling. Untagged audio receives the preamp alone.
+
+## Portable library backup
+
+Storage uses CreateDocument and OpenDocument for a ZIP containing library.db and history.json. MusicLibrary.snapshot and restore serialize database access. Restore requires confirmation, stages bounded entries in private cache, validates history and imports SQLite rows transactionally before committing playback preferences. These stores have separate commits. Audio, artwork and settings are excluded. Existing paths must still resolve. Check damaged archives, cancellation, playback across transitions and restore after restart on hardware.

@@ -8,3 +8,6 @@
 - Flag duplicates by identical full BLAKE3 hashes or matching titles and artists with durations within two seconds. Keep both files.
 - [[01-architecture]] prioritizes ISRC, then nonempty titles and artists normalized with NFKD, lowercased and stripped of accents and punctuation.
 - Omitted JSON durations disable duration filtering. Ties for the best match return Ambiguous.
+
+- Optional track JSON fields added_at (Unix seconds) and gain_db (ReplayGain track gain) use schema v1. The first upsert assigns the timestamp and subsequent scans preserve it.
+- VACUUM INTO exports a consistent snapshot. Restore reads a version-checked source and rebuilds the existing tables in one transaction, preserving track IDs, favorites and playlist positions.

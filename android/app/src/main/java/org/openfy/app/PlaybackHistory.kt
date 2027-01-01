@@ -8,7 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import uniffi.openfy_ffi.Track
 
-private fun Context.history() = getSharedPreferences("playback", Context.MODE_PRIVATE)
+internal fun Context.history() = getSharedPreferences("playback", Context.MODE_PRIVATE)
 
 private fun month() = java.time.YearMonth.now().toString()
 
@@ -92,7 +92,7 @@ internal fun rememberHome(tracks: List<Track>): HomeTracks {
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(preferences) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "recent" || key?.startsWith("elapsedMs:") == true) revision++
+            if (key == null || key == "recent" || key.toLongOrNull() != null || key?.startsWith("elapsedMs:") == true) revision++
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }

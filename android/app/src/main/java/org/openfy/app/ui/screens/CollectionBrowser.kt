@@ -41,8 +41,15 @@ internal fun CollectionBrowser(
     val albums = segment == R.string.albums
     val artists = segment == R.string.artists
     val playlists = segment == R.string.playlists
-    val groups = remember(model.allTracks, model.playlists, segment) {
+    val folders = segment == R.string.folder_browser
+    val smart = if (playlists) mapOf(
+        "recent" to stringResource(R.string.recently_added),
+        "liked" to stringResource(R.string.favorites),
+        "unplayed" to stringResource(R.string.never_played)
+    ) else emptyMap()
+    val groups = remember(model.allTracks, model.playlists, segment, history.lifetime) {
         when (segment) {
+            R.string.folder_browser -> tracksByFolder(model.allTracks)
             R.string.albums -> model.tracks.groupBy { it.album + "\u0000" + it.albumArtist }
             R.string.artists -> buildMap<String, MutableList<Track>> {
                 for (track in model.tracks) {
@@ -53,10 +60,18 @@ internal fun CollectionBrowser(
             }
             R.string.playlists -> {
                 val byId = model.allTracks.associateBy { it.id }
-                model.playlists.associate { it.name to it.trackIds.mapNotNull(byId::get) }
+                val cutoff = java.time.Instant.now().minusSeconds(30L * 86400).epochSecond
+                val automatic = linkedMapOf(
+                    "recent" to model.allTracks.filter { (it.addedAt ?: 0) >= cutoff }.sortedByDescending { it.addedAt },
+                    "liked" to model.allTracks.filter { it.favorite },
+                    "unplayed" to model.allTracks.filter { (history.lifetime[it.id.toString()] ?: 0L) == 0L }
+                )
+                automatic + model.playlists.sortedBy { it.name }.associate {
+                    "user/" + it.name to it.trackIds.mapNotNull(byId::get)
+                }
             }
             else -> emptyMap()
-        }.toSortedMap()
+        }.let { if (playlists) it else it.toSortedMap() }
     }
     val songs = remember(groups, detail, model.tracks, segment) {
         when {
@@ -66,18 +81,23 @@ internal fun CollectionBrowser(
         }
     }
     Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        listOf(R.string.titles, R.string.albums, R.string.artists, R.string.playlists, R.string.favorites).forEach { label ->
+        listOf(R.string.titles, R.string.folder_browser, R.string.albums, R.string.artists, R.string.playlists, R.string.favorites).forEach { label ->
             FilterChip(segment == label, { select(label) }, { Text(stringResource(label)) })
         }
     }
     if (playlists && detail == null) MissingTracks(model)
+    fun label(value: String) = when {
+        playlists -> smart[value] ?: value.removePrefix("user/")
+        albums -> value.substringBefore(0.toChar())
+        else -> value
+    }
     val fallback = stringResource(if (artists) R.string.unknown_artist else R.string.unknown_album)
     BackHandler(detail != null) { open(null) }
     key(segment, detail) {
-        if (detail == null && (albums || artists || playlists)) {
+        if (detail == null && (albums || artists || playlists || folders)) {
             if (groups.isEmpty() && !model.busy) Text(stringResource(
                 if (playlists) R.string.empty_lists else R.string.scan_a_folder_to_add_tracks))
-            LazyVerticalGrid(if (playlists) GridCells.Fixed(1) else GridCells.Adaptive(136.dp),
+            LazyVerticalGrid(if (playlists || folders) GridCells.Fixed(1) else GridCells.Adaptive(136.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(vertical = 12.dp)) {
@@ -87,9 +107,10 @@ internal fun CollectionBrowser(
                     Column(Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)
                         .cardClick { open(name) }.padding(10.dp),
                         horizontalAlignment = if (artists) Alignment.CenterHorizontally else Alignment.Start) {
-                        if (!playlists && art != null) Cover(art, Modifier.fillMaxWidth().aspectRatio(1f)
+                        if (!playlists && !folders && art != null) Cover(art, Modifier.fillMaxWidth().aspectRatio(1f)
                             .clip(if (artists) CircleShape else RoundedCornerShape(16.dp)))
-                        Text((if (albums) name.substringBefore('\u0000') else name).ifBlank { fallback }, Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text(label(name).ifBlank { fallback }, Modifier.padding(top = 8.dp),
+                            fontWeight = FontWeight.Bold, maxLines = if (folders) Int.MAX_VALUE else 2)
                         if (albums && art != null) AlbumCredits(entries, art)
                         else Text(stringResource(R.string.song_count, entries.size), maxLines = 2)
                     }
@@ -111,7 +132,7 @@ internal fun CollectionBrowser(
                 if (detail != null) item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ open(null) }) { Icon(Icons.Default.ChevronLeft, stringResource(R.string.back)) }
-                        Text((if (albums) detail.substringBefore('\u0000') else detail).ifBlank { fallback }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(label(detail).ifBlank { fallback }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     }
                     val art = songs.firstOrNull { it.cover != null } ?: songs.firstOrNull()
                     if (art != null) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -193,6 +193,13 @@ internal fun SettingsScreen(folders: () -> Unit, model: org.openfy.app.LibraryMo
                         revision++
                     })
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.normalize_volume), Modifier.weight(1f))
+                    Switch(values["normalize"] == true, {
+                        prefs.edit().putBoolean("normalize", it).apply()
+                        revision++
+                    })
+                }
                 SleepTimer()
                 val fade = value("fade")
                 val duration = if (fade == 0) stringResource(R.string.off) else stringResource(R.string.seconds, fade)
@@ -264,6 +271,7 @@ internal fun SettingsScreen(folders: () -> Unit, model: org.openfy.app.LibraryMo
             TextButton(model::refreshArtwork, enabled = !model.busy && !display.offline) {
                 Text(stringResource(R.string.refresh_artwork))
             }
+            BackupControls(model)
             StorageSection()
         }
         SettingsGroup(R.string.github_extensions, R.string.catalog_hint, Icons.Default.Extension) {
@@ -327,5 +335,35 @@ private fun CatalogSettings() {
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (offline) Text(stringResource(R.string.offline_active))
         else if (failed) Text(stringResource(R.string.catalog_failed))
+    }
+}
+
+@Composable
+private fun BackupControls(model: org.openfy.app.LibraryModel) {
+    val export = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri -> uri?.let { model.transfer(it, false) } }
+    var pending by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
+    val importFile = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { pending = it }
+    TextButton({ export.launch("OpenFy.zip") }, enabled = !model.busy) {
+        Text(stringResource(R.string.backup_db))
+    }
+    TextButton({ importFile.launch(arrayOf("*/*")) }, enabled = !model.busy) {
+        Text(stringResource(R.string.restore_db))
+    }
+    pending?.let { uri ->
+        AlertDialog(onDismissRequest = { pending = null },
+            text = { Text(stringResource(R.string.replace_library)) },
+            confirmButton = {
+                TextButton({
+                    pending = null
+                    model.transfer(uri, true)
+                }, enabled = !model.busy) { Text(stringResource(R.string.restore_db)) }
+            },
+            dismissButton = {
+                TextButton({ pending = null }) { Text(stringResource(R.string.cancel)) }
+            })
     }
 }

@@ -192,4 +192,14 @@
     <string name="spotify_denied">Vérifie le jeton et les droits sur la playlist.</string>
     <string name="spotify_failed">Vérifie le lien Spotify et la connexion Internet.</string>
     <string name="export_failed">Vérifie le fichier et le nom de la playlist.</string>
+    <string name="folder_browser">Dossiers</string>
+    <string name="recently_added">Récemment ajoutés</string>
+    <string name="never_played">Jamais écoutés</string>
+    <string name="normalize_volume">Normalisation du volume</string>
+    <string name="backup_db">Exporter la base de données</string>
+    <string name="restore_db">Restaurer la base de données</string>
+    <string name="replace_library">Remplacer la bibliothèque, les favoris et l’historique de lecture par cette sauvegarde ?</string>
+    <string name="backup_saved">Sauvegarde enregistrée</string>
+    <string name="restored">Bibliothèque restaurée</string>
+    <string name="backup_failed">Échec de la sauvegarde ou de la restauration</string>
 </resources>
