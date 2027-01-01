@@ -1,0 +1,25 @@
+# [[00-INDEX]]
+
+- Phase 1 — Core and CLI
+  - [x] Workspace, vault, schema, scanner, matching and commands
+  - [x] Rust tests, compilation and Clippy
+  - [x] Dependency versions in [[04-decisions]]
+  - [ ] Validate with real files
+- Phase 2 — Import
+  - [x] Offline CSV and JSON import, SQLite matching and CLI summary
+  - [x] Clean Windows paths for display
+  - [ ] FileSource trait
+  - [ ] [[03-api-spotify]] PKCE integration deferred
+- Phase 3A — [[06-android-architecture]]
+  - [x] UniFFI facade, Rust tests and Kotlin generation
+- Phase 3B — [[06-android-architecture]]
+  - [x] Android module, Kotlin bindings and native libraries per ABI
+  - [x] Folder selection, background indexing, search and Media3 mini-player
+  - [x] Debug build and device validation
+  - [ ] Verify lock screen playback and headset controls
+- Phase 4 — Mobile UI
+  - [x] Dark navigation, search, library, favorites and Now Playing
+  - [x] Album colors, explicit foreground contrast, thin seek bar and OpenFy label
+  - [x] Audio metadata across Lofty, UniFFI and Compose
+  - [x] Track menus, queue editing, mini-player swipes and local playback history
+  - [ ] Verify contrast, cover fallback, system insets, gestures, queue edits and history on hardware

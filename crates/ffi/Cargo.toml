@@ -1,0 +1,20 @@
+[package]
+name = "openfy-ffi"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+openfy-core = { version = "0.1.0", path = "../core" }
+thiserror = "2.0.30"
+uniffi = { version = "0.33.0", default-features = false, features = ["macro-scaffolding"] }
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]

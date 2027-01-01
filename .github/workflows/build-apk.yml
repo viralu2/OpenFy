@@ -1,0 +1,105 @@
+﻿name: Build OpenFy Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+          components: clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Run Rust checks and tests
+        run: |
+          cargo check --all-targets
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Android NDK
+        run: |
+          if [ -z "${ANDROID_NDK_HOME:-}" ]; then
+            if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then
+              echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+            else
+              NDK_DIR=$(ls -d "$ANDROID_HOME/ndk/"* 2>/dev/null | sort -V | tail -n 1 || true)
+              if [ -z "$NDK_DIR" ]; then
+                yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+                NDK_DIR="$ANDROID_HOME/ndk/27.2.12479018"
+              fi
+              echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+            fi
+          fi
+
+      - name: Build Rust FFI library and Kotlin bindings (arm64-v8a)
+        run: |
+          OUT="android/build/rust-arm64-v8a"
+          DEST="android/native"
+          mkdir -p "$OUT/kotlin" "$OUT/jniLibs" "$DEST/kotlin/uniffi/openfy_ffi" "$DEST/jniLibs/arm64-v8a"
+
+          cargo build -p openfy-ffi --lib
+          cargo run -p openfy-ffi --features bindgen --bin uniffi-bindgen -- \
+            generate --library target/debug/libopenfy_ffi.so --language kotlin --out-dir "$OUT/kotlin" --no-format
+
+          cargo ndk -t arm64-v8a --platform 26 -o "$OUT/jniLibs" build -p openfy-ffi --lib --release
+
+          python3 -c '
+          import pathlib, re
+          src = pathlib.Path("android/build/rust-arm64-v8a/kotlin/uniffi/openfy_ffi/openfy_ffi.kt").read_text()
+          src = re.sub(r"override val message\s+get\(\) = \x22message=\$\{ `message` \}\x22", "", src)
+          src = src.replace("val `message`: kotlin.String", "override val `message`: kotlin.String")
+          pathlib.Path("android/native/kotlin/uniffi/openfy_ffi/openfy_ffi.kt").write_text(src)
+          '
+
+          cp "$OUT/jniLibs/arm64-v8a/libopenfy_ffi.so" "$DEST/jniLibs/arm64-v8a/"
+
+      - name: Setup Gradle 8.14.5
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.5'
+
+      - name: Build Debug APK
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenFy-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Attach APK to GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/debug/app-debug.apk

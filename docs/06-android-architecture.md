@@ -1,0 +1,42 @@
+# Android — [[00-INDEX]]
+
+Open the Android project in Android Studio. The app uses Kotlin, Compose Material 3, Java 17 and Android API 26–36. Keep Gradle 8.14.5, AGP 8.13.2, Kotlin 2.2.21 and Compose BOM 2025.10.01 aligned. The version catalog pins Palette independently. JNA ships as an AAR.
+
+## Building after Rust changes
+
+Install JDK 17, Rust MSVC, Visual Studio C++ tools, Android SDK Platform 36, Build Tools 35, Platform Tools and the NDK. Configure JAVA_HOME, ANDROID_HOME and ANDROID_NDK_HOME. Make Cargo and platform tools available on PATH.
+
+Run the following from the repository root in PowerShell. **After a UniFFI change, rerun android/build-rust.ps1 before :app:assembleDebug** for each target ABI. The script generates Kotlin from the host library and builds the corresponding Android shared library. Both must use the same record layout.
+
+```powershell
+cargo install cargo-ndk --locked
+rustup target add aarch64-linux-android
+powershell -NoProfile -ExecutionPolicy Bypass -File android/build-rust.ps1
+gradle -p android :app:assembleDebug
+adb devices
+adb -d install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+For an emulator, install the matching Rust target and pass the corresponding ABI to the native build script.
+
+## Library and audio properties
+
+LibraryModel shares one MusicLibrary. Indexing runs on Dispatchers.IO and holds its database mutex. SQLite lives in app files and artwork in the cache. MediaStore supplies folders after permission approval. Scoped storage can restrict direct paths on Android 10. Document URIs still require FileSource. Preserve the original extension when copying CSV or JSON imports into private storage.
+
+Lofty supplies the detected file format, audio bitrate in kbps and sample rate in Hz. The codec field describes the detected format and may identify a container for multiplexed formats. SQLite stores the track as JSON. Older records deserialize with an absent sample rate. Rescan to populate it. UniFFI exposes nullable codec, bitrateKbps and sampleRate. Compose omits missing values. Track details use the cleaned display path.
+
+Playlist IDs are ordered. removeTrack uses a zero-based position. importPlaylist replaces a playlist with the resolved tracks even when the result is empty. Metadata matches use title and artist.
+
+## Playback and Compose
+
+OpenFyMediaService owns ExoPlayer and the MediaSession. MainActivity connects its MediaController from onStart to onStop. Media3 supplies the notification and system transport controls. [Background playback](https://developer.android.com/media/media3/session/background-playback)
+
+PlaybackHistory records a play once per item transition once playback is active, including background playback. Pause and resume share a count. Private preferences store counts by library ID and the last 30 distinct IDs. Home resolves up to ten available tracks per section. Selecting a row starts its section at the selected index. Search filters title, artist and album in memory. Favorites use the Rust library.
+
+The Compose theme supplies a white foreground outside Scaffold. Now Playing tints the dark background with 25% of the dominant color from a small software bitmap. Missing artwork uses a fixed dark fallback. The slider seeks on release. Swipe left on the mini-player to advance and right to go back.
+
+The queue uses playlist indices so duplicate tracks can be edited independently. The current item stays available during edits. Clear upcoming removes entries after the current index. Shuffle changes traversal order. Play next switches to linear order to honor the requested insertion.
+
+## Device checks
+
+Scan audio with and without artwork. Verify contrast, scrub position, timestamps, navigation insets, favorites, duplicate queue edits and shuffle. Confirm playback history after background transitions and process restart. Check lock screen controls, Bluetooth and headset disconnection.

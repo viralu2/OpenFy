@@ -1,0 +1,146 @@
+package org.openfy.app.ui.components
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
+import org.openfy.app.item
+import uniffi.openfy_ffi.Track
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil.compose.SubcomposeAsyncImage
+import java.io.File
+
+fun clockTime(ms: Long): String {
+    val seconds = ms.coerceAtLeast(0) / 1000
+    return "%02d:%02d".format(seconds / 60, seconds % 60)
+}
+
+@Composable
+fun Cover(track: Track, modifier: Modifier) {
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xff303733)),
+        contentAlignment = Alignment.Center) {
+        SubcomposeAsyncImage(
+            model = track.cover?.let { File(it) },
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.MusicNote, null, Modifier.fillMaxSize(.5f))
+            } }
+        )
+    }
+}
+
+@Composable
+fun Favorite(track: Track, enabled: Boolean, toggle: (Track) -> Unit) {
+    IconButton(onClick = { toggle(track) }, enabled = enabled) {
+        Icon(if (track.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            if (track.favorite) "Remove from favorites" else "Add to favorites",
+            tint = if (track.favorite) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+    }
+}
+
+@Composable
+fun Details(track: Track, modifier: Modifier, active: Boolean, error: Boolean = false) {
+    Column(modifier) {
+        Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (active) MaterialTheme.colorScheme.primary else Color.White,
+            style = MaterialTheme.typography.titleMedium)
+        Text(if (error) "Playback failed" else track.artist.ifBlank { "Unknown artist" },
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private fun Track.quality() = listOfNotNull(
+    codec?.uppercase(),
+    bitrateKbps?.let { "$it kbps" }
+).joinToString(" • ")
+
+@Composable
+fun Quality(track: Track) {
+    val label = track.quality()
+    if (label.isNotEmpty()) {
+        Text(label, Modifier.padding(top = 4.dp).background(Color(0xff303030), RoundedCornerShape(6.dp))
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+fun TrackRow(track: Track, active: Boolean, player: Player?, play: () -> Unit,
+             editable: Boolean, toggle: (Track) -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+        .background(MaterialTheme.colorScheme.surface)
+        .clickable(enabled = player != null, onClick = play).padding(start = 10.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Cover(track, Modifier.size(58.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Details(track, Modifier.fillMaxWidth(), active)
+            Quality(track)
+        }
+        Text(track.durationMs?.let(::clockTime) ?: "--:--", style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TrackMenu(track, player, play, editable, toggle)
+    }
+}
+
+@Composable
+fun TrackMenu(track: Track, player: Player?, play: () -> Unit, editable: Boolean, toggle: (Track) -> Unit) {
+    var open by remember(track.id) { mutableStateOf(false) }
+    var details by remember(track.id) { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }) { Icon(Icons.Default.MoreVert, "Track menu") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem({ Text("Play now") }, { open = false
+                play()
+            }, enabled = player != null)
+            DropdownMenuItem({ Text("Play next") }, {
+                open = false
+                player?.apply {
+                    if (mediaItemCount == 0) play() else {
+                        shuffleModeEnabled = false
+                        addMediaItem(currentMediaItemIndex + 1, track.item())
+                    }
+                }
+            }, enabled = player != null)
+            DropdownMenuItem({ Text("Add to queue") }, {
+                open = false
+                player?.apply {
+                    if (mediaItemCount == 0) play() else addMediaItem(track.item())
+                }
+            }, enabled = player != null)
+            DropdownMenuItem({ Text(if (track.favorite) "Remove from favorites" else "Add to favorites") }, {
+                open = false
+                toggle(track)
+            }, enabled = editable)
+            DropdownMenuItem({ Text("Track details") }, {
+                open = false
+                details = true
+            })
+        }
+    }
+    if (details) {
+        val close = { details = false }
+        AlertDialog(onDismissRequest = close, title = { Text(track.title) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(track.artist)
+                    Text(track.album)
+                    Text(track.quality().ifEmpty { "Unknown format" })
+                    track.sampleRate?.let { Text("$it Hz") }
+                    Text(File(track.path).normalize().path, style = MaterialTheme.typography.bodySmall)
+                }
+            }, confirmButton = { TextButton(close) { Text("Close") } })
+    }
+}

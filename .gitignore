@@ -1,0 +1,8 @@
+/target/
+/docs/.obsidian/
+/openfy.db*
+/covers/
+*.apk
+*.jks
+*.keystore
+.env*
