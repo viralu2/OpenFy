@@ -62,7 +62,7 @@
     <string name="openfy_update">OpenFy update</string>
     <string name="checking">Checking…</string>
     <string name="no_updates_found">No updates found.</string>
-    <string name="downloading">Downloading: %1$d%%</string>
+    <string name="downloading">%1$.1f MB downloaded</string>
     <string name="recording_progress">%1$.1f MB / %2$.1f MB (%3$d%%)</string>
     <string name="update_failed_try_github">Update failed. Try GitHub.</string>
     <string name="no_apk_available_in_the_app_view_the_release_on_github">No APK available in the app. View the release on GitHub.</string>
@@ -160,7 +160,7 @@
     <string name="look_group">Appearance &amp; themes</string>
     <string name="storage_group">Storage &amp; connection</string>
     <string name="about_group">About</string>
-    <string name="audio_hint">Crossfade, sleep timer and equalizer</string>
+    <string name="audio_hint">Crossfade, equalizer, shake to skip and sleep timer</string>
     <string name="look_hint">Accent color, AMOLED and language</string>
     <string name="storage_hint">Music folders, offline mode and cache</string>
     <string name="about_hint">Version and updates</string>

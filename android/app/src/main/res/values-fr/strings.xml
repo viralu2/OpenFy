@@ -62,8 +62,8 @@
     <string name="openfy_update">Mise à jour d’OpenFy</string>
     <string name="checking">Recherche en cours…</string>
     <string name="no_updates_found">Aucune mise à jour détectée.</string>
-    <string name="downloading">T?l?chargement : %1$d %%</string>
-    <string name="recording_progress">%1$.1f Mo / %2$.1f Mo (%3$d %%)</string>
+    <string name="downloading">%1$.1f Mo téléchargés</string>
+    <string name="recording_progress">%1$.1f Mo / %2$.1f Mo (%3$d%%)</string>
     <string name="update_failed_try_github">Impossible de terminer la mise à jour. Essayez depuis GitHub.</string>
     <string name="no_apk_available_in_the_app_view_the_release_on_github">Aucun APK disponible dans l’application. Consultez la version sur GitHub.</string>
     <string name="settings">Paramètres</string>
@@ -142,7 +142,7 @@
     <string name="permission_body">Autorisez OpenFy à installer des applications dans les paramètres. L’installation démarrera à votre retour.</string>
     <string name="open_settings">Ouvrir les paramètres</string>
     <string name="view_artist">Voir l’artiste</string>
-    <string name="trends">Tendances d??coute</string>
+    <string name="trends">Tendances d’écoute</string>
     <string name="month_artist">Artiste du mois : %1$s</string>
     <string name="month_time">Ce mois-ci : %1$d h %2$d min</string>
     <string name="plays_count">Écoutes : %1$d</string>
@@ -160,7 +160,7 @@
     <string name="look_group">Apparence &amp; thèmes</string>
     <string name="storage_group">Stockage &amp; connexion</string>
     <string name="about_group">À propos</string>
-    <string name="audio_hint">Fondu enchaîné, minuterie et égaliseur</string>
+    <string name="audio_hint">Fondu enchaîné, égaliseur, secousse et minuterie</string>
     <string name="look_hint">Couleur, écran AMOLED et langue</string>
     <string name="storage_hint">Dossiers musicaux, mode hors ligne et cache</string>
     <string name="about_hint">Version et mises à jour</string>
@@ -178,7 +178,7 @@
     <string name="genre_classical">Classique</string>
     <string name="indie_trending">Sorties indépendantes populaires</string>
     <string name="shake_skip">Secouer pour changer de musique</string>
-    <string name="refresh_artwork">Mettre ? jour toutes les illustrations et profils</string>
-    <string name="refresh_done">Actualisation des illustrations termin?e</string>
-    <string name="refresh_partial">Certaines images n?ont pas pu ?tre actualis?es</string>
+    <string name="refresh_artwork">Mettre à jour toutes les illustrations et profils</string>
+    <string name="refresh_done">Actualisation des illustrations terminée</string>
+    <string name="refresh_partial">Certaines images n’ont pas pu être actualisées</string>
 </resources>

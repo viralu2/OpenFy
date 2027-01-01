@@ -38,3 +38,4 @@
   - [x] Vertical settings transitions, audio session handling, artist credits, fast scrolling and GitHub CC0 filters
   - [x] Optional shake skip, animated controls, lyrics icon, duplicate masking and artwork refresh
   - [ ] Check effect strength across deck swaps and fast scrolling on hardware
+  - [x] Repair French resources, share APK and recording progress, and simplify search and catalog controls

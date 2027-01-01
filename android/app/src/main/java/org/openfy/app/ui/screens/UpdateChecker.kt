@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -87,7 +86,7 @@ private fun <T> request(url: String, read: (HttpURLConnection) -> T): T {
 }
 
 internal data class Release(val current: String, val tag: String, val notes: String,
-                            val page: String, val apk: String?, val manifest: String? = null)
+                            val page: String, val apk: String?, val manifest: String? = null, val apkSize: Long = 0L)
 
 private fun latest(context: Context, json: JSONObject): Release? {
     val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -95,6 +94,7 @@ private fun latest(context: Context, json: JSONObject): Release? {
     val tag = json.getString("tag_name")
     if (!newer(tag, current)) return null
     val assets = json.optJSONArray("assets")
+    var apkSize = 0L
     var apk: String? = null
     var manifest: String? = null
     for (index in 0 until (assets?.length() ?: 0)) {
@@ -107,15 +107,17 @@ private fun latest(context: Context, json: JSONObject): Release? {
         } else if (trusted(url) && URI(url).path.endsWith(".apk", true) &&
             (apk == null || name == "OpenFy.apk")) {
             apk = url
+            apkSize = asset.optLong("size").coerceAtLeast(0L)
         }
     }
     val page = json.getString("html_url")
     require(page.startsWith(REPO) && trusted(page))
     val notes = if (json.isNull("body")) "" else json.optString("body").trim().take(400)
-    return Release(current, tag, notes, page, apk, manifest)
+    return Release(current, tag, notes, page, apk, manifest, apkSize)
 }
 
-private suspend fun download(url: String, file: File, expected: String? = null, progress: (Int) -> Unit) {
+private suspend fun download(url: String, file: File, expected: String? = null, fallbackSize: Long = 0L,
+                             progress: (Long, Long) -> Unit = { _, _ -> }) {
     val digest = expected?.let { MessageDigest.getInstance("SHA-256") }
     var target = url
     val job = currentCoroutineContext()
@@ -128,7 +130,7 @@ private suspend fun download(url: String, file: File, expected: String? = null, 
                 when (response.responseCode) {
                     301, 302, 303, 307, 308 -> response.getHeaderField("Location") ?: error("Missing redirect")
                     200 -> {
-                        val total = response.contentLengthLong
+                        val total = response.contentLengthLong.takeIf { it > 0 } ?: fallbackSize
                         var count = 0L
                         response.inputStream.use { input ->
                             partial.outputStream().use { output ->
@@ -142,11 +144,11 @@ private suspend fun download(url: String, file: File, expected: String? = null, 
                                     digest?.update(buffer, 0, size)
                                     count += size
                                     if (file.extension == "json") check(count <= 65536)
-                                    if (total > 0) progress((count * 100 / total).toInt())
+                                    progress(count, total)
                                 }
                             }
                         }
-                        check(count > 0 && (total < 0 || count == total))
+                        check(count > 0 && (total == 0L || count == total))
                         if (digest != null) {
                             val actual = digest.digest().joinToString("") { "%02x".format(it) }
                             check(actual.equals(expected, ignoreCase = true))
@@ -174,7 +176,7 @@ internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
         private set
     var stage by mutableStateOf(if (prefs.getBoolean("pending", false) && file.isFile) Stage.Permission else Stage.Hidden)
         private set
-    var percent by mutableIntStateOf(-1)
+    var transfer by mutableStateOf(Transfer())
         private set
     private var checking = false
 
@@ -185,7 +187,11 @@ internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
             }
         }
         if (NetworkAccess.offline || (stage != Stage.Hidden && silent)) return
-        if (checking || stage == Stage.Download) return
+        if (stage == Stage.Download) return
+        if (checking) {
+            if (!silent) stage = Stage.Checking
+            return
+        }
         checking = true
         if (!silent) stage = Stage.Checking
         viewModelScope.launch {
@@ -208,14 +214,14 @@ internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
             if (!prefs.contains("release")) release = null
             if (result != null) {
                 release = result
-                if (silent && prefs.getString("ignored", "") != result.tag) stage = Stage.Offer
+                if (silent && stage == Stage.Hidden && prefs.getString("ignored", "") != result.tag) stage = Stage.Offer
             }
             if (stage == Stage.Checking) stage = if (release == null) Stage.Checked else Stage.Offer
         }
     }
 
     fun open() {
-        if (release == null) checkForUpdates(false) else stage = Stage.Offer
+        if (release == null || checking) checkForUpdates(false) else stage = Stage.Offer
     }
 
     fun dismiss() {
@@ -233,14 +239,14 @@ internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
         val update = release ?: return
         val url = update.apk ?: return
         stage = Stage.Download
-        percent = -1
+        transfer = Transfer()
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     val expected = update.manifest?.let { source ->
                         val manifest = File(file.parentFile, "update-manifest.json")
                         try {
-                            download(source, manifest) {}
+                            download(source, manifest)
                             val json = JSONObject(manifest.readText())
                             if (json.has("sha256")) json.getString("sha256").also {
                                 require(it.matches(Regex("[a-fA-F0-9]{64}")))
@@ -249,7 +255,9 @@ internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
                             manifest.delete()
                         }
                     }
-                    download(url, file, expected) { percent = it }
+                    download(url, file, expected, update.apkSize) { received, total ->
+                        transfer = Transfer(received, total)
+                    }
                 }
                 if (NetworkAccess.offline) stage = Stage.Hidden else install(context.applicationContext)
             } catch (e: CancellationException) {
@@ -300,7 +308,7 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
     if (visible) {
         IconButton(onClick = checker::open) {
             BadgedBox(badge = {
-                if (update != null) Badge(containerColor = Color(0xFF1DB954))
+                if (update != null) Badge(containerColor = MaterialTheme.colorScheme.primary)
             }) {
                 Icon(Icons.Default.SystemUpdate,
                     if (update == null) stringResource(R.string.check_for_updates) else stringResource(R.string.update_available),
@@ -315,18 +323,14 @@ internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (update != null) {
-                    Text("${update.current} → ${update.tag.removePrefix("v")}")
+                    Text("${update.current} â†’ ${update.tag.removePrefix("v")}")
                     if (update.notes.isNotBlank()) Text(update.notes, maxLines = 6,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 when (stage) {
                     Stage.Checking -> Text(stringResource(R.string.checking))
                     Stage.Checked -> Text(stringResource(R.string.no_updates_found))
-                    Stage.Download -> {
-                        val percent = checker.percent
-                        if (percent < 0) LinearProgressIndicator()
-                        else Text(stringResource(R.string.downloading, percent))
-                    }
+                    Stage.Download -> DownloadProgress(checker.transfer)
                     Stage.Permission -> Text(stringResource(R.string.permission_body))
                     Stage.Failed -> Text(stringResource(R.string.update_failed_try_github))
                     Stage.Offer -> if (update?.apk == null) Text(stringResource(R.string.no_apk_available_in_the_app_view_the_release_on_github))

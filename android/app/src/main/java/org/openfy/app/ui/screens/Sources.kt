@@ -23,6 +23,7 @@ import org.openfy.app.Recording
 import org.openfy.app.catalogs
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
@@ -36,9 +37,10 @@ internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
     }
     val context = LocalContext.current
     val sources = remember { context.catalogs() }
-    var provider by remember { mutableStateOf(sources.first()) }
-    var query by remember { mutableStateOf("") }
-    var search by remember { mutableStateOf("") }
+    var reference by rememberSaveable { mutableStateOf(sources.first().reference) }
+    val provider = sources.firstOrNull { it.reference == reference } ?: sources.first()
+    var query by rememberSaveable { mutableStateOf("") }
+    var search by rememberSaveable { mutableStateOf("") }
     var release by remember { mutableStateOf<CatalogRelease?>(null) }
     var releases by remember { mutableStateOf(emptyList<CatalogRelease>()) }
     var songs by remember { mutableStateOf(emptyList<Recording>()) }
@@ -114,14 +116,14 @@ internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
         }
         Text(stringResource(R.string.rights), style = MaterialTheme.typography.bodySmall)
         if (release == null) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            if (sources.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                 sources.forEach { source ->
-                    FilterChip(provider == source, { provider = source }, {
+                    FilterChip(provider == source, { reference = source.reference }, {
                         Text(source.title)
                     })
                 }
             }
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, singleLine = true,
                 label = { Text(stringResource(R.string.search_catalog)) },
                 trailingIcon = {
                     IconButton({ search = query.trim(); retry++ }) {
@@ -152,12 +154,9 @@ internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
                 }
             }
         }
-        val total = model.downloadSize
-        if (total > 0) {
-            val received = model.downloadedBytes
-            LinearProgressIndicator({ received.toFloat() / total }, Modifier.fillMaxWidth())
-            Text(stringResource(R.string.recording_progress, received / 1e6, total / 1e6, received * 100 / total))
-        } else if (model.message != 0) Text(stringResource(model.message, *model.arguments))
+        if (model.downloadSize > 0) {
+            DownloadProgress(Transfer(model.downloadedBytes, model.downloadSize))
+        }
         if (previewFailed) Text(stringResource(R.string.playback_failed))
         when {
             loading -> LinearProgressIndicator(Modifier.fillMaxWidth())

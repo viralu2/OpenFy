@@ -53,6 +53,8 @@ Scan audio with and without artwork. Verify contrast, scrub position, timestamps
 
 ## Android updates
 
+APK and recording downloads share a Material linear indicator and localized decimal megabyte counts. The updater uses the final HTTP content length or the selected release asset size. Without either, it shows received bytes in decimal megabytes with an indeterminate bar. Manifest transfers do not contribute to APK progress.
+
 Local builds default to 0.1.0 (1). Main and master pushes and manual runs publish OpenFy.apk and update-manifest.json starting at v0.1.0. Each run increments the latest patch and uses the workflow run number as versionCode.
 
 Each online launch checks GitHub immediately. Cached release metadata supplies the badge while the request runs. The verified APK stays in cache during the permission flow. A pending preference lets the activity resume installation after access is granted. Manual checks remain available. Confirmed downloads prefer OpenFy.apk, follow allowlisted HTTPS redirects and verify any manifest SHA-256 before FileProvider shares the APK with Android. Manifest errors or mismatches block installation.

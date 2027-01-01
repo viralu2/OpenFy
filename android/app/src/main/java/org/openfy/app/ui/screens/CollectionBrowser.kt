@@ -68,10 +68,7 @@ internal fun CollectionBrowser(
     }
     Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         listOf(R.string.titles, R.string.albums, R.string.artists, R.string.playlists, R.string.favorites).forEach { label ->
-            FilterChip(segment == label, { select(label) }, { Text(stringResource(label)) },
-                shape = CircleShape, colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = androidx.compose.ui.graphics.Color.Black))
+            FilterChip(segment == label, { select(label) }, { Text(stringResource(label)) })
         }
     }
     val fallback = stringResource(if (artists) R.string.unknown_artist else R.string.unknown_album)

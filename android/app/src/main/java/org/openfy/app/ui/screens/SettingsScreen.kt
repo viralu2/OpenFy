@@ -12,7 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
@@ -80,12 +79,13 @@ internal fun SleepTimer() {
     }
 }
 
-private val secondaryText = Color(0xFFA7A7A7)
+private val secondaryText: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 private fun SettingsGroup(title: Int, hint: Int, icon: ImageVector, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))) {
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
@@ -120,7 +120,7 @@ private fun SettingSlider(
     enabled: Boolean = true,
     change: (Int) -> Unit
 ) {
-    val green = MaterialTheme.colorScheme.primary
+    val activeColor = MaterialTheme.colorScheme.primary
     Row(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.45f),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(0.35f), color = secondaryText, style = MaterialTheme.typography.bodySmall)
@@ -138,7 +138,7 @@ private fun SettingSlider(
             track = { state ->
                 val fraction = (state.value - range.start) / (range.endInclusive - range.start)
                 Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xFF3E3E3E), CircleShape)) {
-                    Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(green, CircleShape))
+                    Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(activeColor, CircleShape))
                 }
             }
         )

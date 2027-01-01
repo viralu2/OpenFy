@@ -22,6 +22,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.slideInVertically
@@ -52,13 +53,13 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
     var segment by rememberSaveable { mutableStateOf(R.string.titles) }
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
     var searching by rememberSaveable { mutableStateOf(false) }
-    val favorites = segment == R.string.favorites
     var query by rememberSaveable { mutableStateOf("") }
+    val tabState = rememberSaveableStateHolder()
     val home = rememberHome(model.tracks)
-    val tracks = remember(model.tracks, tab, query, searching, home) {
-        if (searching) model.tracks.filter {
+    val tracks = remember(model.tracks, query, searching) {
+        if (searching && query.isNotBlank()) model.tracks.filter {
                 it.title.contains(query, true) || it.artist.contains(query, true) || it.album.contains(query, true)
-        } else home.recent + home.most
+        } else model.tracks
     }
     val current = rememberCurrent(player, model.allTracks)
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -108,17 +109,25 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                             if (offline) SuggestionChip(onClick = { tab = Tab.Settings; searching = false },
                                 label = { Text(stringResource(R.string.offline_chip)) })
                             else UpdateAction(true)
-                            if (model.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+                                if (model.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            }
                             if (page == Tab.Library) {
                                 IconButton(onClick = scan, enabled = !model.busy) {
                                     Icon(Icons.Default.FolderOpen, stringResource(R.string.scan_a_folder))
                                 }
                             }
                         }
-                        if (model.message != 0) Text(stringResource(model.message, *model.arguments), style = MaterialTheme.typography.bodySmall)
+                        if (model.message != 0 && model.folders.isEmpty() && model.downloadSize == 0L) {
+                            Text(stringResource(model.message, *model.arguments), style = MaterialTheme.typography.bodySmall)
+                        }
                         when {
-                            page == Tab.Settings -> SettingsScreen(scan, model)
-                            page == Tab.Sources -> Sources(model, player) { tab = Tab.Home }
+                            page == Tab.Settings -> tabState.SaveableStateProvider(page.name) {
+                                SettingsScreen(scan, model)
+                            }
+                            page == Tab.Sources -> tabState.SaveableStateProvider(page.name) {
+                                Sources(model, player) { tab = Tab.Home }
+                            }
                             !searching && page == Tab.Home -> {
 
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -143,7 +152,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                             }
                             else -> OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 12.dp),
                                 placeholder = { Text(stringResource(R.string.title_artist_or_album)) }, singleLine = true,
-                                shape = RoundedCornerShape(22.dp),
+                                shape = MaterialTheme.shapes.large,
                                 leadingIcon = { Icon(Icons.Default.Search, null) },
                                 trailingIcon = {
                                     if (query.isNotEmpty()) IconButton({ query = "" }) {
@@ -152,18 +161,20 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                                 })
                         }
                         if (page == Tab.Settings || page == Tab.Sources) return@Column
-                        if (tracks.isEmpty() && !model.busy) Text(when {
+                        val onHome = page == Tab.Home && !searching
+                        val empty = if (onHome) home.monthly.isEmpty() && home.recent.isEmpty() && home.most.isEmpty()
+                            else tracks.isEmpty()
+                        if (empty && !model.busy) Text(when {
                             model.tracks.isEmpty() -> stringResource(R.string.scan_a_folder_to_add_tracks)
-                            page == Tab.Home && !searching -> stringResource(R.string.play_a_track_from_library_to_start_your_history)
-                            favorites -> stringResource(R.string.no_favorites)
+                            onHome -> stringResource(R.string.play_a_track_from_library_to_start_your_history)
                             else -> stringResource(R.string.no_results)
                         }, Modifier.padding(vertical = 16.dp))
                         val monthlyTitle = stringResource(R.string.top_songs)
                         val recentlyPlayed = stringResource(R.string.recently_played)
                         val mostPlayed = stringResource(R.string.most_played)
-                        key(tab, query, searching) {
+                        key(page, query, searching) {
                             TrackList(tracks, false, showRail = searching) {
-                                if (page == Tab.Home && !searching) item {
+                                if (onHome) item {
                                     Text(stringResource(R.string.trends), style = MaterialTheme.typography.headlineSmall,
                                         fontWeight = FontWeight.Bold)
                                     home.leader?.let { artist ->
@@ -172,7 +183,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                                     }
                                     Text(stringResource(R.string.month_time, home.minutes / 60, home.minutes % 60))
                                 }
-                                val sections = if (page == Tab.Home && !searching) {
+                                val sections = if (onHome) {
                                     listOf(monthlyTitle to home.monthly, recentlyPlayed to home.recent, mostPlayed to home.most)
                                 } else listOf("" to tracks)
                                 sections.forEach { (heading, songs) ->
