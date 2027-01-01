@@ -22,4 +22,6 @@
   - [x] Album colors, explicit foreground contrast, thin seek bar and OpenFy label
   - [x] Audio metadata across Lofty, UniFFI and Compose
   - [x] Track menus, queue editing, mini-player swipes and local playback history
+  - [x] Automatic patch releases, optional signing and SHA-256 checks before APK installation
+  - [ ] Verify update prompts, permission return and signed upgrades on Android 8 and 17
   - [ ] Verify contrast, cover fallback, system insets, gestures, queue edits and history on hardware

@@ -1,0 +1,345 @@
+package org.openfy.app.ui.screens
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.*
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URI
+import java.security.MessageDigest
+
+private const val REPO = "https://github.com/viralu2/OpenFy/"
+private const val API = "https://api.github.com/repos/viralu2/OpenFy/releases/latest"
+
+internal fun newer(candidate: String, installed: String): Boolean {
+    fun parts(value: String): List<String> {
+        val version = value.removePrefix("v").substringBefore('+')
+        val core = version.substringBefore('-').split('.')
+        require(core.size in 2..3 && core.all { it.matches(Regex("0|[1-9][0-9]*")) })
+        val suffix = if ('-' in version) version.substringAfter('-').split('.') else emptyList()
+        require(suffix.all { it.matches(Regex("[a-zA-Z0-9-]+")) })
+        return core + List(3 - core.size) { "0" } + suffix
+    }
+    val left = parts(candidate)
+    val right = parts(installed)
+    for (i in 0 until minOf(left.size, right.size)) {
+        val a = left[i]
+        val b = right[i]
+        if (a == b) continue
+        val numericA = a.all { it.isDigit() }
+        val numericB = b.all { it.isDigit() }
+        if (numericA != numericB) return numericB
+        if (numericA && a.length != b.length) return a.length > b.length
+        return a > b
+    }
+    if (left.size == 3 || right.size == 3) return left.size < right.size
+    return left.size > right.size
+}
+
+private fun trusted(url: String): Boolean = runCatching {
+    val uri = URI(url)
+    uri.scheme == "https" && when (uri.rawAuthority) {
+        "github.com" -> uri.normalize().rawPath.startsWith("/viralu2/OpenFy/") &&
+            '%' !in uri.rawPath
+        "objects.githubusercontent.com", "release-assets.githubusercontent.com",
+        "github-releases.githubusercontent.com" -> true
+        else -> false
+    }
+}.getOrDefault(false)
+
+private fun <T> request(url: String, read: (HttpURLConnection) -> T): T {
+    val connection = URI(url).toURL().openConnection() as HttpURLConnection
+    try {
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 5000
+        connection.readTimeout = 10000
+        connection.setRequestProperty("User-Agent", "OpenFy-Android")
+        connection.setRequestProperty("Accept", if (url == API) "application/vnd.github+json" else "*/*")
+        connection.setRequestProperty("Accept-Encoding", "identity")
+        return read(connection)
+    } finally {
+        connection.disconnect()
+    }
+}
+
+internal data class Release(val current: String, val tag: String, val notes: String,
+                            val page: String, val apk: String?, val manifest: String? = null)
+
+private fun latest(context: Context, json: JSONObject): Release? {
+    val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        ?: return null
+    val tag = json.getString("tag_name")
+    if (!newer(tag, current)) return null
+    val assets = json.optJSONArray("assets")
+    var apk: String? = null
+    var manifest: String? = null
+    for (index in 0 until (assets?.length() ?: 0)) {
+        val asset = assets?.optJSONObject(index) ?: continue
+        val url = asset.optString("browser_download_url")
+        val name = asset.optString("name").ifBlank { url.substringAfterLast('/') }
+        if (name == "update-manifest.json") {
+            require(manifest == null && trusted(url))
+            manifest = url
+        } else if (trusted(url) && URI(url).path.endsWith(".apk", true) &&
+            (apk == null || name == "OpenFy.apk")) {
+            apk = url
+        }
+    }
+    val page = json.getString("html_url")
+    require(page.startsWith(REPO) && trusted(page))
+    val notes = if (json.isNull("body")) "" else json.optString("body").trim().take(400)
+    return Release(current, tag, notes, page, apk, manifest)
+}
+
+private suspend fun download(url: String, file: File, expected: String? = null, progress: (Int) -> Unit) {
+    val digest = expected?.let { MessageDigest.getInstance("SHA-256") }
+    var target = url
+    val job = currentCoroutineContext()
+    file.parentFile?.mkdirs()
+    val partial = File(file.parentFile, "download.part")
+    try {
+        repeat(5) {
+            require(trusted(target))
+            val redirect = request(target) { response ->
+                when (response.responseCode) {
+                    301, 302, 303, 307, 308 -> response.getHeaderField("Location") ?: error("Missing redirect")
+                    200 -> {
+                        val total = response.contentLengthLong
+                        var count = 0L
+                        response.inputStream.use { input ->
+                            partial.outputStream().use { output ->
+                                val buffer = ByteArray(65536)
+                                while (true) {
+                                    job.ensureActive()
+                                    val size = input.read(buffer)
+                                    if (size < 0) break
+                                    output.write(buffer, 0, size)
+                                    digest?.update(buffer, 0, size)
+                                    count += size
+                                    if (file.extension == "json") check(count <= 65536)
+                                    if (total > 0) progress((count * 100 / total).toInt())
+                                }
+                            }
+                        }
+                        check(count > 0 && (total < 0 || count == total))
+                        if (digest != null) {
+                            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                            check(actual.equals(expected, ignoreCase = true))
+                        }
+                        check(partial.renameTo(file))
+                        null
+                    }
+                    else -> error("Download failed")
+                }
+            } ?: return
+            target = redirect
+        }
+        error("Too many redirects")
+    } finally {
+        partial.delete()
+    }
+}
+
+internal enum class Stage { Hidden, Offer, Download, Permission, Failed, Checking, Checked }
+
+internal class UpdateChecker(app: Application) : AndroidViewModel(app) {
+    private val prefs = app.getSharedPreferences("updates", Context.MODE_PRIVATE)
+    private val file = File(app.cacheDir, "updates/OpenFy-update.apk")
+    var release by mutableStateOf<Release?>(null)
+        private set
+    var stage by mutableStateOf(Stage.Hidden)
+        private set
+    var percent by mutableIntStateOf(-1)
+        private set
+    private var checking = false
+
+    init {
+        checkRelease(true)
+    }
+
+    fun checkRelease(automatic: Boolean) {
+        if (checking || stage == Stage.Download) return
+        checking = true
+        if (!automatic) stage = Stage.Checking
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val now = System.currentTimeMillis()
+                val elapsed = now - prefs.getLong("last", 0)
+                runCatching {
+                    if (automatic && elapsed in 0L until 21600000L) {
+                        val cached = prefs.getString("release", null) ?: return@runCatching null
+                        return@runCatching latest(getApplication(), JSONObject(cached))
+                    }
+                    prefs.edit().putLong("last", now).apply()
+                    request(API) { response ->
+                        if (response.responseCode != 200) return@request null
+                        val data = response.inputStream.bufferedReader().use { it.readText() }
+                        val update = latest(getApplication(), JSONObject(data))
+                        prefs.edit().putString("release", if (update == null) null else data).apply()
+                        update
+                    }
+                }.getOrNull()
+            }
+            checking = false
+            if (result != null) {
+                release = result
+                if (automatic && prefs.getString("ignored", "") != result.tag) stage = Stage.Offer
+            }
+            if (stage == Stage.Checking) stage = if (release == null) Stage.Checked else Stage.Offer
+        }
+    }
+
+    fun open() {
+        if (release == null) checkRelease(false) else stage = Stage.Offer
+    }
+
+    fun dismiss() {
+        if (stage != Stage.Download) stage = Stage.Hidden
+    }
+
+    fun ignore() {
+        prefs.edit().putString("ignored", release?.tag).apply()
+        dismiss()
+    }
+
+    fun start(context: Context) {
+        if (stage == Stage.Download) return
+        val update = release ?: return
+        val url = update.apk ?: return
+        stage = Stage.Download
+        percent = -1
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val expected = update.manifest?.let { source ->
+                        val manifest = File(file.parentFile, "update-manifest.json")
+                        try {
+                            download(source, manifest) {}
+                            val json = JSONObject(manifest.readText())
+                            if (json.has("sha256")) json.getString("sha256").also {
+                                require(it.matches(Regex("[a-fA-F0-9]{64}")))
+                            } else null
+                        } finally {
+                            manifest.delete()
+                        }
+                    }
+                    download(url, file, expected) { percent = it }
+                }
+                install(context.applicationContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                stage = Stage.Failed
+            }
+        }
+    }
+
+    fun install(context: Context) {
+        stage = Stage.Permission
+        runCatching {
+            if (!context.packageManager.canRequestPackageInstalls()) return
+            val uri = FileProvider.getUriForFile(context, context.packageName + ".updates", file)
+            context.startActivity(Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+            dismiss()
+        }.onFailure { stage = Stage.Failed }
+    }
+
+    fun external(context: Context, settings: Boolean) {
+        runCatching {
+            if (settings) {
+                context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + context.packageName)))
+            } else {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release?.page)))
+                dismiss()
+            }
+        }.onFailure { stage = Stage.Failed }
+    }
+}
+
+@Composable
+internal fun UpdateAction(visible: Boolean, checker: UpdateChecker = viewModel()) {
+    val context = LocalContext.current
+    val update = checker.release
+    val stage = checker.stage
+    if (visible) {
+        IconButton(onClick = checker::open) {
+            BadgedBox(badge = {
+                if (update != null) Badge(containerColor = Color(0xFF1DB954))
+            }) {
+                Icon(Icons.Default.SystemUpdate,
+                    if (update == null) "Rechercher une mise à jour" else "Mise à jour disponible",
+                    Modifier.size(22.dp))
+            }
+        }
+    }
+    if (stage == Stage.Hidden) return
+    AlertDialog(
+        onDismissRequest = checker::dismiss,
+        title = { Text("Mise à jour d’OpenFy") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (update != null) {
+                    Text("${update.current} → ${update.tag.removePrefix("v")}")
+                    if (update.notes.isNotBlank()) Text(update.notes, maxLines = 6,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                when (stage) {
+                    Stage.Checking -> Text("Recherche en cours…")
+                    Stage.Checked -> Text("Aucune mise à jour détectée.")
+                    Stage.Download -> {
+                        val percent = checker.percent
+                        if (percent < 0) LinearProgressIndicator()
+                        else Text("Téléchargement : $percent %")
+                    }
+                    Stage.Permission -> Text("Autorisez OpenFy à installer des applications dans les paramètres, puis revenez et appuyez sur « Installer ».")
+                    Stage.Failed -> Text("Impossible de terminer la mise à jour. Essayez depuis GitHub.")
+                    Stage.Offer -> if (update?.apk == null) Text("Aucun APK disponible dans l’application. Consultez la version sur GitHub.")
+                    else -> Unit
+                }
+            }
+        },
+        confirmButton = {
+            when {
+                stage == Stage.Permission -> {
+                    TextButton({ checker.external(context, true) }) { Text("Paramètres") }
+                    TextButton({ checker.install(context) }) { Text("Installer") }
+                }
+                stage == Stage.Failed || (stage == Stage.Offer && update?.apk == null) ->
+                    TextButton({ checker.external(context, false) }) { Text("Ouvrir sur GitHub") }
+                stage == Stage.Offer ->
+                    TextButton({ checker.start(context) }) { Text("Mettre à jour") }
+                else -> Unit
+            }
+        },
+        dismissButton = {
+            if (stage == Stage.Offer) {
+                TextButton(checker::ignore) { Text("Ignorer") }
+                TextButton({ checker.checkRelease(false) }) { Text("Revérifier") }
+            }
+            if (stage != Stage.Download) {
+                TextButton(checker::dismiss) { Text(if (update == null) "Fermer" else "Plus tard") }
+            }
+        }
+    )
+}

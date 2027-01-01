@@ -40,3 +40,11 @@ The queue uses playlist indices so duplicate tracks can be edited independently.
 ## Device checks
 
 Scan audio with and without artwork. Verify contrast, scrub position, timestamps, navigation insets, favorites, duplicate queue edits and shuffle. Confirm playback history after background transitions and process restart. Check lock screen controls, Bluetooth and headset disconnection.
+
+## Android updates
+
+Local builds default to 0.1.0 (1). Main and master pushes and manual runs publish OpenFy.apk and update-manifest.json starting at v0.1.0. Each run increments the latest patch and uses the workflow run number as versionCode.
+
+At launch the app checks GitHub at most every six hours. Manual checks remain available. Confirmed downloads prefer OpenFy.apk, follow allowlisted HTTPS redirects and verify any manifest SHA-256 before FileProvider shares the APK with Android. Manifest errors or mismatches block installation.
+
+Set OPENFY_KEYSTORE_BASE64, OPENFY_KEYSTORE_PASSWORD, OPENFY_KEY_ALIAS and OPENFY_KEY_PASSWORD as CI secrets for signed releases. Gradle receives OPENFY_KEYSTORE_PATH for the decoded file. Missing secrets select debug builds. In-place upgrades require the same certificate across runs.

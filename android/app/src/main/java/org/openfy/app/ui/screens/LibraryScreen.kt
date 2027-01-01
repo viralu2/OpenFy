@@ -77,6 +77,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
             Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(tab.label, Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+                    UpdateAction(tab == Tab.Home || tab == Tab.Library)
                     if (model.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     if (tab == Tab.Library) {
                         IconButton(onClick = scan, enabled = !model.busy) {
