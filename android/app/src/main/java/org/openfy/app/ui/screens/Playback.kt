@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -59,10 +60,14 @@ private fun PlayButton(player: Player, playing: Boolean, large: Boolean = false)
     }
     val icon = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow
     val label = if (playing) stringResource(R.string.pause) else stringResource(R.string.play)
-    if (large) FilledIconButton(action, Modifier.size(68.dp), colors = IconButtonDefaults.filledIconButtonColors(
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .9f else 1f, spring(stiffness = 600f))
+    val button = Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+    if (large) FilledIconButton(action, button.size(68.dp), interactionSource = interaction, colors = IconButtonDefaults.filledIconButtonColors(
         containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.Black)) {
         Icon(icon, label, Modifier.size(40.dp))
-    } else IconButton(action, Modifier.size(48.dp)) { Icon(icon, label) }
+    } else IconButton(action, button.size(48.dp), interactionSource = interaction) { Icon(icon, label) }
 }
 
 @Composable
@@ -111,7 +116,7 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
                 if ((offset > threshold || offset > 0 && velocity > threshold * 12) && player.hasPreviousMediaItem()) player.seekToPreviousMediaItem()
                 offset = 0f
             }
-        ).clickable(onClick = changeView),
+        ).cardClick(changeView),
         color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(16.dp)) {
         Column {
             Row(Modifier.fillMaxWidth().graphicsLayer { translationX = slide }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -169,7 +174,7 @@ fun Playback(player: Player?, track: Track?, model: LibraryModel, full: Boolean,
                 IconButton(changeView) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.collapse)) }
                 Text(stringResource(R.string.now_playing), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 IconButton({ lyrics = !lyrics }) {
-                    Icon(if (lyrics) Icons.Default.Album else Icons.Default.Mic,
+                    Icon(if (lyrics) Icons.Default.Album else Icons.Default.Lyrics,
                         stringResource(if (lyrics) R.string.show_cover else R.string.show_lyrics))
                 }
                 IconButton({ queue = true }) { Icon(Icons.Default.QueueMusic, stringResource(R.string.queue)) }

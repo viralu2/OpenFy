@@ -48,6 +48,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var shake: ShakeSkip? = null
+    private val shakePreference = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+        if (key == "shake") shake?.enable(prefs.getBoolean("shake", false))
+    }
+
     override fun onStart() {
         super.onStart()
         val token = SessionToken(this, ComponentName(this, OpenFyMediaService::class.java))
@@ -57,6 +62,11 @@ class MainActivity : ComponentActivity() {
             if (connection === future) {
                 try {
                     controller = future.get()
+                    val prefs = audioPreferences()
+                    prefs.registerOnSharedPreferenceChangeListener(shakePreference)
+                    shake = ShakeSkip(this@MainActivity, future.get()).apply {
+                        enable(prefs.getBoolean("shake", false))
+                    }
                 } catch (e: Exception) {
                     model.message = R.string.audio_service_unavailable
                 }
@@ -65,6 +75,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        audioPreferences().unregisterOnSharedPreferenceChangeListener(shakePreference)
+        shake?.enable(false)
+        shake = null
         controller = null
         connection?.let { MediaController.releaseFuture(it) }
         connection = null

@@ -16,7 +16,14 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
     private val library by lazy {
         MusicLibrary(File(app.filesDir, "library.db").path, app.cacheDir.path)
     }
-    var tracks by mutableStateOf(emptyList<Track>())
+    var allTracks by mutableStateOf(emptyList<Track>())
+        private set
+    val tracks by derivedStateOf {
+        allTracks.distinctBy {
+            Triple(it.title.trim().lowercase(), it.artist.trim().lowercase(), it.durationMs ?: it.id)
+        }
+    }
+    var artworkRevision by mutableIntStateOf(0)
         private set
     var playlists by mutableStateOf(emptyList<uniffi.openfy_ffi.LocalPlaylist>())
         private set
@@ -40,7 +47,7 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
 
     init {
         load {
-            tracks = withContext(Dispatchers.IO) { library.tracks() }
+            allTracks = withContext(Dispatchers.IO) { library.tracks() }
             playlists = withContext(Dispatchers.IO) { library.playlists() }
         }
     }
@@ -96,7 +103,7 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
     fun toggleFavorite(track: Track) = load {
         val updated = track.copy(favorite = !track.favorite)
         withContext(Dispatchers.IO) { library.setFavorite(track.id, updated.favorite) }
-        tracks = tracks.map { if (it.id == track.id) updated else it }
+        allTracks = allTracks.map { if (it.id == track.id) updated else it }
     }
 
     val musicDirectory = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
@@ -123,17 +130,55 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
                 selected = (selected + folder.path).toSortedSet()
                 sources.edit().putStringSet("paths", selected).apply()
             }
-            tracks = withContext(Dispatchers.IO) {
+            allTracks = withContext(Dispatchers.IO) {
                 library.scan(file.path)
                 library.tracks()
             }
-            message = if (tracks.any { it.path == file.canonicalPath }) R.string.saved_song else R.string.index_failed
+            message = if (allTracks.any { it.path == file.canonicalPath }) R.string.saved_song else R.string.index_failed
         } catch (error: java.io.IOException) {
             message = R.string.save_failed
         } catch (error: SecurityException) {
             message = R.string.save_failed
         } finally {
             downloadSize = 0L
+        }
+    }
+
+    fun refreshArtwork() = load {
+        arguments = emptyArray()
+        var failures = 0
+        try {
+            allTracks = withContext(Dispatchers.IO) {
+                allTracks.filter { it.cover?.let { path -> File(path).isFile } != true }.forEach {
+                    ensureActive()
+                    try {
+                        val report = library.scan(it.path)
+                        if (report.indexed == 0L || report.errors.isNotEmpty()) failures++
+                    } catch (error: LibraryException.File) {
+                        failures++
+                    }
+                }
+                library.tracks()
+            }
+            withContext(Dispatchers.IO) {
+                val artists = allTracks.flatMap { listOf(it.artist, it.albumArtist) }
+                    .filter(String::isNotBlank).distinct()
+                for (artist in artists) {
+                    ensureActive()
+                    if (NetworkAccess.offline) break
+                    try {
+                        val target = File(org.openfy.app.ui.screens.artistImages(app.cacheDir),
+                            org.openfy.app.ui.screens.artistId(artist))
+                        org.openfy.app.ui.screens.downloadPortrait(artist, target)
+                    } catch (error: Exception) {
+                        if (error is CancellationException) throw error
+                        failures++
+                    }
+                }
+            }
+            message = if (failures == 0) R.string.refresh_done else R.string.refresh_partial
+        } finally {
+            artworkRevision++
         }
     }
 
@@ -151,7 +196,7 @@ class LibraryModel(private val app: Application) : AndroidViewModel(app) {
             }
             progress = (index + 1f) / selected.size
         }
-        tracks = withContext(Dispatchers.IO) { library.tracks() }
+        allTracks = withContext(Dispatchers.IO) { library.tracks() }
         arguments = arrayOf<Any>(indexed.toString(), errors)
         message = R.string.report
     }

@@ -16,7 +16,7 @@ import java.io.File
 internal fun artworkTint(path: String?): Color {
     val context = LocalContext.current
     val fallback = Color(0xff24382f)
-    val tint by produceState(fallback, path) {
+    val tint by produceState(fallback, path, LocalArtworkRevision.current) {
         value = fallback
         if (path == null) return@produceState
         value = withContext(Dispatchers.IO) {

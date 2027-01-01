@@ -4,6 +4,11 @@ import androidx.compose.ui.res.stringResource
 import org.openfy.app.R
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,6 +30,19 @@ import org.openfy.app.ui.screens.artistId
 import org.openfy.app.ui.screens.artistImages
 import java.io.File
 
+@Composable
+internal fun Modifier.cardClick(action: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .97f else 1f, spring(stiffness = 550f))
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+        shape = RoundedCornerShape(16.dp)
+        shadowElevation = (if (pressed) 1.dp else 4.dp).toPx()
+    }.clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = action)
+}
+
 fun clockTime(ms: Long): String {
     val seconds = ms.coerceAtLeast(0) / 1000
     return "%02d:%02d".format(seconds / 60, seconds % 60)
@@ -32,22 +50,24 @@ fun clockTime(ms: Long): String {
 
 @Composable
 fun Cover(track: Track, modifier: Modifier) {
-    Box(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xff303733)),
-        contentAlignment = Alignment.Center) {
-        SubcomposeAsyncImage(
-            model = track.cover?.let { File(it) },
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-            error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.MusicNote, null, Modifier.fillMaxSize(.5f))
-                val cache = androidx.compose.ui.platform.LocalContext.current.cacheDir
-                val portrait = androidx.compose.runtime.remember(track.artist) {
-                    File(artistImages(cache), artistId(track.artist))
-                }
-                coil.compose.AsyncImage(portrait, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            } }
-        )
+    key(org.openfy.app.ui.screens.LocalArtworkRevision.current) {
+        Box(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xff303733)),
+            contentAlignment = Alignment.Center) {
+            SubcomposeAsyncImage(
+                model = track.cover?.let { File(it) },
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.MusicNote, null, Modifier.fillMaxSize(.5f))
+                    val cache = androidx.compose.ui.platform.LocalContext.current.cacheDir
+                    val portrait = androidx.compose.runtime.remember(track.artist) {
+                        File(artistImages(cache), artistId(track.artist))
+                    }
+                    coil.compose.AsyncImage(portrait, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } }
+            )
+        }
     }
 }
 

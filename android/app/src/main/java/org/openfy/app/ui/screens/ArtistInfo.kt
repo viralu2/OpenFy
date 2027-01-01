@@ -23,13 +23,15 @@ import org.openfy.app.ui.theme.LocalDisplay
 import java.io.File
 import java.security.MessageDigest
 
+internal val LocalArtworkRevision = compositionLocalOf { 0 }
+
 internal fun artistImages(cache: File) = File(cache, "artists")
 
 private fun metadata(url: String) = requestAudioSource(url) {
     it.inputStream.bufferedReader().use { reader -> JSONObject(reader.readText()) }
 }
 
-private fun downloadPortrait(name: String, target: File) {
+internal fun downloadPortrait(name: String, target: File) {
     val artists = metadata("https://api.deezer.com/search/artist?q=${Uri.encode(name)}").getJSONArray("data")
     for (index in 0 until artists.length()) {
         val artist = artists.getJSONObject(index)
@@ -60,7 +62,7 @@ internal fun artistId(name: String): String {
 }
 
 @Composable
-internal fun ArtistInfo(name: String) = key(name) {
+internal fun ArtistInfo(name: String) = key(name, LocalArtworkRevision.current) {
     val context = LocalContext.current
     val offline = LocalDisplay.current.offline
     val lang = if (LocalConfiguration.current.locales[0].language == "fr") "fr" else "en"

@@ -42,7 +42,7 @@ internal fun CollectionBrowser(
     val albums = segment == R.string.albums
     val artists = segment == R.string.artists
     val playlists = segment == R.string.playlists
-    val groups = remember(model.tracks, model.playlists, segment) {
+    val groups = remember(model.allTracks, model.playlists, segment) {
         when (segment) {
             R.string.albums -> model.tracks.groupBy { it.album + "\u0000" + it.albumArtist }
             R.string.artists -> buildMap<String, MutableList<Track>> {
@@ -53,7 +53,7 @@ internal fun CollectionBrowser(
                 }
             }
             R.string.playlists -> {
-                val byId = model.tracks.associateBy { it.id }
+                val byId = model.allTracks.associateBy { it.id }
                 model.playlists.associate { it.name to it.trackIds.mapNotNull(byId::get) }
             }
             else -> emptyMap()
@@ -88,7 +88,7 @@ internal fun CollectionBrowser(
                     val entries = groups.getValue(name)
                     val art = entries.firstOrNull { it.cover != null } ?: entries.firstOrNull()
                     Column(Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)
-                        .clickable { open(name) }.padding(10.dp),
+                        .cardClick { open(name) }.padding(10.dp),
                         horizontalAlignment = if (artists) Alignment.CenterHorizontally else Alignment.Start) {
                         if (!playlists && art != null) Cover(art, Modifier.fillMaxWidth().aspectRatio(1f)
                             .clip(if (artists) CircleShape else RoundedCornerShape(16.dp)))

@@ -93,7 +93,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
             cancelFade()
             fadeMs = prefs.getInt("fade", 0).coerceIn(0, 12) * 1000L
             schedule()
-        } else if (key == "locale") return
+        } else if (key == "locale" || key == "shake") return
         if (key == "sleep" || key == null) configureSleep()
         bindEffects(retry = key == "enabled")
     }

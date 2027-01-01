@@ -167,7 +167,7 @@ private fun Selector(labels: List<Int>, selected: Int, enabled: Boolean = true, 
 }
 
 @Composable
-internal fun SettingsScreen(folders: () -> Unit) {
+internal fun SettingsScreen(folders: () -> Unit, model: org.openfy.app.LibraryModel) {
     val context = LocalContext.current
     val prefs = context.audioPreferences()
     val checker = viewModel<UpdateChecker>()
@@ -186,6 +186,13 @@ internal fun SettingsScreen(folders: () -> Unit) {
         val display = org.openfy.app.ui.theme.LocalDisplay.current
         SettingsGroup(R.string.audio_group, R.string.audio_hint, Icons.Default.Equalizer) {
             Section(R.string.playback) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.shake_skip), Modifier.weight(1f))
+                    Switch(prefs.getBoolean("shake", false), {
+                        prefs.edit().putBoolean("shake", it).apply()
+                        revision++
+                    })
+                }
                 SleepTimer()
                 val fade = value("fade")
                 val duration = if (fade == 0) stringResource(R.string.off) else stringResource(R.string.seconds, fade)
@@ -253,6 +260,9 @@ internal fun SettingsScreen(folders: () -> Unit) {
                     display.changeOffline(it)
                     if (it) checker.dismiss()
                 })
+            }
+            TextButton(model::refreshArtwork, enabled = !model.busy && !display.offline) {
+                Text(stringResource(R.string.refresh_artwork))
             }
             StorageSection()
         }

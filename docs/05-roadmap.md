@@ -36,4 +36,5 @@
   - [x] Cached artist profiles, synchronized LRC playback, portrait fallback and image cache management
   - [x] Persistent four-tab navigation, grouped settings, adaptive collections and mini-player swipe feedback
   - [x] Vertical settings transitions, audio session handling, artist credits, fast scrolling and GitHub CC0 filters
+  - [x] Optional shake skip, animated controls, lyrics icon, duplicate masking and artwork refresh
   - [ ] Check effect strength across deck swaps and fast scrolling on hardware

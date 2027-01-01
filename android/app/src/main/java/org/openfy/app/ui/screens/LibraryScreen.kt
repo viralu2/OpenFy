@@ -60,7 +60,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                 it.title.contains(query, true) || it.artist.contains(query, true) || it.album.contains(query, true)
         } else home.recent + home.most
     }
-    val current = rememberCurrent(player, model.tracks)
+    val current = rememberCurrent(player, model.allTracks)
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     val offline = org.openfy.app.ui.theme.LocalDisplay.current.offline
@@ -71,7 +71,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
         segment = R.string.artists
         detail = it
     }
-    CompositionLocalProvider(LocalArtist provides visit) {
+    CompositionLocalProvider(LocalArtist provides visit, LocalArtworkRevision provides model.artworkRevision) {
         UpdateAction(false)
         BackHandler(searching || tab != Tab.Home) {
             if (searching) searching = false else tab = Tab.Home
@@ -92,7 +92,8 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                     }
                 }
             }) { padding ->
-                Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) { page ->
+                Crossfade(tab, Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
+                    animationSpec = androidx.compose.animation.core.tween(240)) { page ->
                     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             val search = searching && page == tab
@@ -116,7 +117,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                         }
                         if (model.message != 0) Text(stringResource(model.message, *model.arguments), style = MaterialTheme.typography.bodySmall)
                         when {
-                            page == Tab.Settings -> SettingsScreen(scan)
+                            page == Tab.Settings -> SettingsScreen(scan, model)
                             page == Tab.Sources -> Sources(model, player) { tab = Tab.Home }
                             !searching && page == Tab.Home -> {
 
@@ -197,7 +198,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                 }
             }
             AnimatedVisibility(expanded && current != null,
-                enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                 BackHandler { expanded = false }
                 Playback(player, current, model, true) { expanded = false }
             }

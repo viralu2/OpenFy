@@ -177,4 +177,8 @@
     <string name="genre_jazz">Jazz</string>
     <string name="genre_classical">Classique</string>
     <string name="indie_trending">Sorties indépendantes populaires</string>
+    <string name="shake_skip">Secouer pour changer de musique</string>
+    <string name="refresh_artwork">Mettre ? jour toutes les illustrations et profils</string>
+    <string name="refresh_done">Actualisation des illustrations termin?e</string>
+    <string name="refresh_partial">Certaines images n?ont pas pu ?tre actualis?es</string>
 </resources>

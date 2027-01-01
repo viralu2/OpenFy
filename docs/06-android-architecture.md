@@ -86,3 +86,11 @@ Settings groups expand vertically. Artist and album artist credits resolve local
 GitHub Extensions accepts owner/repository and reads openfy.json from HEAD over HTTPS without redirects. A definition such as `{"license":"CC0-1.0","genre":"ambient"}` is limited to 4096 bytes and one to three alphanumeric words for the genre. Only the repository and filter persist. Sources applies the filter to the built-in Archive query. Archive controls licensing and download URLs.
 
 The media service creates native effects only for enabled, positive sessions. Session callbacks and deck handoffs recheck the active ID. Check OpenFyFX logs for missing sessions and unsupported effects.
+
+## Library display and playback gestures
+
+The activity registers the accelerometer with the connected controller while started and shake skip is enabled. The audio preference defaults to off. Two acceleration peaks separated by a dip trigger a skip during active playback with a next item. A 1.5 second cooldown limits repeats.
+
+Browsing and search keep the first row for each trimmed, lowercased title and artist with matching duration in milliseconds. Unknown durations retain individual IDs. Playlists and current playback resolve the complete index.
+
+Online artwork refresh runs in the library view model on Dispatchers.IO. It rescans files with missing covers and requests new Deezer portraits for distinct track and album artist names. Existing portraits survive failed downloads. A revision invalidates Compose image views after refresh. Offline mode disables the action.
