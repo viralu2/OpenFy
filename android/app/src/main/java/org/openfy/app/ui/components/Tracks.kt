@@ -64,7 +64,8 @@ fun Favorite(track: Track, enabled: Boolean, toggle: (Track) -> Unit) {
 internal fun ArtistName(track: Track, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge) {
     val visit = org.openfy.app.ui.screens.LocalArtist.current
     Text(track.artist.ifBlank { stringResource(R.string.unknown_artist) },
-        Modifier.clickable { visit(track.artist) },
+        Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.view_artist)) { visit(track.artist) }
+            .padding(vertical = 4.dp),
         maxLines = 1, overflow = TextOverflow.Ellipsis,
         color = MaterialTheme.colorScheme.onSurfaceVariant, style = style)
 }
@@ -160,7 +161,7 @@ fun TrackMenu(nowPlaying: Boolean, track: Track, player: Player?, play: () -> Un
         AlertDialog(onDismissRequest = close, title = { Text(track.title) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(track.artist)
+                    ArtistName(track)
                     Text(track.album)
                     Text(track.quality().ifEmpty { stringResource(R.string.unknown_format) })
                     track.sampleRate?.let { Text("$it Hz") }

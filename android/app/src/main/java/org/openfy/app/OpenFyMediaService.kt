@@ -95,15 +95,22 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
             schedule()
         } else if (key == "locale") return
         if (key == "sleep" || key == null) configureSleep()
-        effects?.apply(prefs)
+        bindEffects(retry = key == "enabled")
     }
 
-    private fun bindEffects() {
+    private fun bindEffects(retry: Boolean = true) {
         val id = active.audioSessionId
+        if (id <= 0 || !prefs.getBoolean("enabled", false)) {
+            effects?.release()
+            effects = null
+            if (id <= 0) android.util.Log.w("OpenFyFX", "Waiting for a valid audio session")
+            return
+        }
         if (effects?.sessionId != id) {
             effects?.release()
-            effects = if (id > 0) SoundEffects(id) else null
+            effects = SoundEffects(id).also { it.bind() }
         }
+        else if (retry) effects?.bind()
         effects?.apply(prefs)
     }
 
@@ -246,6 +253,7 @@ class OpenFyMediaService : MediaSessionService(), SharedPreferences.OnSharedPref
         handler.removeCallbacks(timeout)
         session.release()
         effects?.release()
+        effects = null
         active.release()
         standby.release()
         super.onDestroy()

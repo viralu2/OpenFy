@@ -20,7 +20,10 @@ import org.openfy.app.R
 import org.openfy.app.LibraryModel
 import org.openfy.app.CatalogRelease
 import org.openfy.app.Recording
-import org.openfy.app.musicSources
+import org.openfy.app.catalogs
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
@@ -31,7 +34,9 @@ internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
         }
         return
     }
-    var provider by remember { mutableStateOf(musicSources.first()) }
+    val context = LocalContext.current
+    val sources = remember { context.catalogs() }
+    var provider by remember { mutableStateOf(sources.first()) }
     var query by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     var release by remember { mutableStateOf<CatalogRelease?>(null) }
@@ -109,22 +114,29 @@ internal fun Sources(model: LibraryModel, player: Player?, close: () -> Unit) {
         }
         Text(stringResource(R.string.rights), style = MaterialTheme.typography.bodySmall)
         if (release == null) {
-            musicSources.forEach { source ->
-                Card({ provider = source }, Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    ListItem(headlineContent = { Text(stringResource(source.label), fontWeight = FontWeight.Bold) },
-                        leadingContent = { Icon(Icons.Default.Extension, null) },
-                        trailingContent = { Text(stringResource(if (provider == source) R.string.active_source
-                            else R.string.available_source), color = MaterialTheme.colorScheme.primary) })
+            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                sources.forEach { source ->
+                    FilterChip(provider == source, { provider = source }, {
+                        Text(source.title)
+                    })
                 }
             }
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(stringResource(R.string.search)) },
+                label = { Text(stringResource(R.string.search_catalog)) },
                 trailingIcon = {
                     IconButton({ search = query.trim(); retry++ }) {
                         Icon(Icons.Default.Search, stringResource(R.string.search))
                     }
                 })
-            Text(stringResource(if (search.isBlank()) R.string.trending else R.string.results),
+            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                val genres = listOf(R.string.all_genres to "", R.string.genre_ambient to "ambient",
+                    R.string.electronic to "electronic", R.string.genre_jazz to "jazz",
+                    R.string.genre_classical to "classical", R.string.rock to "rock")
+                genres.forEach { (label, term) ->
+                    FilterChip(search == term, { query = ""; search = term }, { Text(stringResource(label)) })
+                }
+            }
+            Text(stringResource(if (search.isBlank()) R.string.indie_trending else R.string.results),
                 Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.titleMedium)
         } else {
             Text(release?.title.orEmpty(), fontWeight = FontWeight.Bold, maxLines = 2)

@@ -35,3 +35,5 @@
   - [ ] Verify playback gestures and source downloads on Android hardware
   - [x] Cached artist profiles, synchronized LRC playback, portrait fallback and image cache management
   - [x] Persistent four-tab navigation, grouped settings, adaptive collections and mini-player swipe feedback
+  - [x] Vertical settings transitions, audio session handling, artist credits, fast scrolling and GitHub CC0 filters
+  - [ ] Check effect strength across deck swaps and fast scrolling on hardware

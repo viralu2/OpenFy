@@ -1,5 +1,11 @@
 package org.openfy.app.ui.screens
 
+import androidx.compose.animation.*
+import org.openfy.app.catalogs
+import org.openfy.app.catalogPreferences
+import org.openfy.app.fetchCatalog
+import kotlinx.coroutines.*
+
 import android.content.res.Configuration
 import android.view.ContextThemeWrapper
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -89,7 +95,9 @@ private fun SettingsGroup(title: Int, hint: Int, icon: ImageVector, content: @Co
             }
             Icon(if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null)
         }
-        androidx.compose.animation.AnimatedVisibility(open) {
+        AnimatedVisibility(open,
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top)) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
         }
@@ -248,6 +256,9 @@ internal fun SettingsScreen(folders: () -> Unit) {
             }
             StorageSection()
         }
+        SettingsGroup(R.string.github_extensions, R.string.catalog_hint, Icons.Default.Extension) {
+            CatalogSettings()
+        }
         SettingsGroup(R.string.about_group, R.string.about_hint, Icons.Default.Info) {
             val version = remember(context) {
                 context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -256,5 +267,55 @@ internal fun SettingsScreen(folders: () -> Unit) {
             if (display.offline) Text(stringResource(R.string.offline_active))
             else TextButton({ checker.checkForUpdates(false) }) { Text(stringResource(R.string.check_for_updates)) }
         }
+    }
+}
+
+@Composable
+private fun CatalogSettings() {
+    val context = LocalContext.current
+    val offline = org.openfy.app.ui.theme.LocalDisplay.current.offline
+    val scope = rememberCoroutineScope()
+    var sources by remember { mutableStateOf(context.catalogs()) }
+    var reference by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        sources.forEach { source ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(source.reference.ifEmpty { source.title }, Modifier.weight(1f))
+                if (source.reference.isNotEmpty()) TextButton({
+                    context.catalogPreferences().edit().remove(source.reference).apply()
+                    sources = context.catalogs()
+                }) { Text(stringResource(R.string.remove_catalog)) }
+            }
+        }
+        Text(stringResource(R.string.catalog_format), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(reference, { reference = it.take(140); failed = false },
+            Modifier.fillMaxWidth(), enabled = !loading, singleLine = true,
+            label = { Text(stringResource(R.string.catalog_repo)) })
+        Button({
+            val repo = reference.trim()
+            loading = true
+            failed = false
+            scope.launch {
+                try {
+                    val catalog = withContext(Dispatchers.IO) { fetchCatalog(repo) }
+                    context.catalogPreferences().edit().putString(repo, catalog.genre).apply()
+                    sources = context.catalogs()
+                    reference = ""
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    failed = true
+                } finally {
+                    loading = false
+                }
+            }
+        }, enabled = !offline && !loading && reference.isNotBlank()) {
+            Text(stringResource(R.string.load_catalog))
+        }
+        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (offline) Text(stringResource(R.string.offline_active))
+        else if (failed) Text(stringResource(R.string.catalog_failed))
     }
 }

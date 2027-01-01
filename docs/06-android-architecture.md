@@ -78,3 +78,11 @@ Artist names in track rows and both player views open the library profile and di
 Now Playing reads a sibling file with the same base name and .lrc extension on the IO dispatcher. Each timestamp becomes a sorted millisecond cue. The player position drives highlighting and scrolling after seeks and transitions. Scoped storage may deny access to adjacent text files.
 
 Storage totals include scanner artwork, portraits, Coil disk entries, library.db and its sidecars, and accessible files recorded at download completion since tracking began. Image cleanup targets hash-named covers, portraits and Coil caches. Rescan to restore extracted covers. The snackbar reports the measured disk size difference.
+
+## Catalog extensions and library navigation
+
+Settings groups expand vertically. Artist and album artist credits resolve local profiles independently of playback. Lists above 20 tracks map right-edge drag positions to queue indices, accounting for the detail header.
+
+GitHub Extensions accepts owner/repository and reads openfy.json from HEAD over HTTPS without redirects. A definition such as `{"license":"CC0-1.0","genre":"ambient"}` is limited to 4096 bytes and one to three alphanumeric words for the genre. Only the repository and filter persist. Sources applies the filter to the built-in Archive query. Archive controls licensing and download URLs.
+
+The media service creates native effects only for enabled, positive sessions. Session callbacks and deck handoffs recheck the active ID. Check OpenFyFX logs for missing sessions and unsupported effects.

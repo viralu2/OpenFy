@@ -18,6 +18,7 @@ internal fun <T> requestAudioSource(url: String, read: (HttpsURLConnection) -> T
     val connection = URL(url).openConnection() as HttpsURLConnection
     org.openfy.app.NetworkAccess.register(connection)
     try {
+        if (connection.url.host == "raw.githubusercontent.com") connection.instanceFollowRedirects = false
         connection.connectTimeout = 12000
         connection.readTimeout = 20000
         connection.setRequestProperty("Accept-Encoding", "identity")
@@ -74,4 +75,38 @@ internal object Archive : MusicSourceProvider {
     }
 }
 
-internal val musicSources = listOf<MusicSourceProvider>(Archive)
+internal data class Catalog(val title: String, val genre: String, val reference: String = "") :
+    MusicSourceProvider by Archive {
+    override fun browse(query: String) = Archive.browse("$genre $query")
+}
+
+internal fun android.content.Context.catalogPreferences() =
+    getSharedPreferences("catalogs", android.content.Context.MODE_PRIVATE)
+
+internal fun android.content.Context.catalogs() = listOf(Catalog(getString(Archive.label), "")) +
+    catalogPreferences().all.mapNotNull { (reference, value) ->
+        val genre = value as? String ?: return@mapNotNull null
+        Catalog(genre, genre, reference)
+    }.sortedBy { it.title }
+
+internal fun fetchCatalog(reference: String): Catalog {
+    require(reference.matches(Regex("[A-Za-z0-9_-]{1,39}/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}")))
+    return requestAudioSource("https://raw.githubusercontent.com/$reference/HEAD/openfy.json") {
+        val bytes = it.inputStream.use { stream ->
+            val buffer = ByteArray(4097)
+            var count = 0
+            while (count < buffer.size) {
+                val read = stream.read(buffer, count, buffer.size - count)
+                if (read < 0) break
+                count += read
+            }
+            require(count < buffer.size)
+            buffer.copyOf(count)
+        }
+        val manifest = JSONObject(bytes.decodeToString(throwOnInvalidSequence = true))
+        require(manifest.length() == 2 && manifest.get("license") == "CC0-1.0")
+        val genre = manifest.get("genre") as String
+        require(genre.matches(Regex("[a-zA-Z0-9]{1,24}( [a-zA-Z0-9]{1,24}){0,2}")))
+        Catalog(genre, genre, reference)
+    }
+}

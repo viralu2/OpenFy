@@ -164,4 +164,17 @@
     <string name="look_hint">Couleur, écran AMOLED et langue</string>
     <string name="storage_hint">Dossiers musicaux, mode hors ligne et cache</string>
     <string name="about_hint">Version et mises à jour</string>
+    <string name="github_extensions">Extensions GitHub</string>
+    <string name="catalog_hint">Sources actives et catalogues CC0</string>
+    <string name="catalog_format">Utilisez un dépôt avec un fichier openfy.json indiquant un genre et la licence CC0-1.0.</string>
+    <string name="catalog_repo">Propriétaire/dépôt GitHub</string>
+    <string name="load_catalog">Charger le catalogue</string>
+    <string name="remove_catalog">Retirer</string>
+    <string name="catalog_failed">Vérifiez le dépôt, le format du catalogue et la connexion.</string>
+    <string name="search_catalog">Rechercher des sorties CC0</string>
+    <string name="all_genres">Tous les genres</string>
+    <string name="genre_ambient">Ambient</string>
+    <string name="genre_jazz">Jazz</string>
+    <string name="genre_classical">Classique</string>
+    <string name="indie_trending">Sorties indépendantes populaires</string>
 </resources>

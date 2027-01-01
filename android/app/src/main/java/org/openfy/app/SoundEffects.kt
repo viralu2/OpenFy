@@ -30,9 +30,15 @@ internal class SoundEffects(val sessionId: Int) {
         null
     }
 
-    private val equalizer = safely("Equalizer") { Equalizer(0, sessionId) }
-    private val boost = safely("BassBoost") { BassBoost(0, sessionId) }
-    private val spatial = safely("Virtualizer") { Virtualizer(0, sessionId) }
+    private var equalizer: Equalizer? = null
+    private var boost: BassBoost? = null
+    private var spatial: Virtualizer? = null
+
+    fun bind() {
+        if (equalizer == null) equalizer = safely("Equalizer") { Equalizer(0, sessionId) }
+        if (boost == null) boost = safely("BassBoost") { BassBoost(0, sessionId) }
+        if (spatial == null) spatial = safely("Virtualizer") { Virtualizer(0, sessionId) }
+    }
 
     fun apply(prefs: SharedPreferences) {
         val enabled = prefs.getBoolean("enabled", false)
@@ -40,18 +46,19 @@ internal class SoundEffects(val sessionId: Int) {
         val treble = prefs.getInt("treble", 0)
         safely("boost") {
             boost?.apply {
-                setStrength((bass * 10).toShort())
-                setEnabled(enabled)
+                if (strengthSupported) setStrength((bass.coerceIn(0, 100) * 10).toShort())
+                check(setEnabled(enabled) == 0)
             }
         }
         safely("spatial") {
             spatial?.apply {
-                setStrength((treble * 5).toShort())
-                setEnabled(enabled)
+                if (strengthSupported) setStrength((treble.coerceIn(0, 100) * 5).toShort())
+                check(setEnabled(enabled) == 0)
             }
         }
         safely("equalizer") {
             equalizer?.apply {
+                check(setEnabled(enabled) == 0)
                 val range = bandLevelRange
                 val count = numberOfBands.toInt()
                 for (band in 0 until count) {
@@ -64,12 +71,17 @@ internal class SoundEffects(val sessionId: Int) {
                     val level = prefs.getInt("band$slot", 0) * 100 + extra
                     setBandLevel(band.toShort(), level.coerceIn(range[0].toInt(), range[1].toInt()).toShort())
                 }
-                setEnabled(enabled)
             }
         }
     }
 
     fun release() {
-        listOf(equalizer, boost, spatial).forEach { safely("release") { it?.release() } }
+        listOfNotNull(equalizer, boost, spatial).forEach { effect ->
+            safely("disable") { if (effect.hasControl()) effect.setEnabled(false) }
+            safely("release") { effect.release() }
+        }
+        equalizer = null
+        boost = null
+        spatial = null
     }
 }

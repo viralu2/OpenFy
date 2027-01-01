@@ -161,8 +161,7 @@ fun LibraryScreen(model: LibraryModel, player: Player?) {
                         val recentlyPlayed = stringResource(R.string.recently_played)
                         val mostPlayed = stringResource(R.string.most_played)
                         key(tab, query, searching) {
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp),
-                                contentPadding = PaddingValues(vertical = 8.dp)) {
+                            TrackList(tracks, false, showRail = searching) {
                                 if (page == Tab.Home && !searching) item {
                                     Text(stringResource(R.string.trends), style = MaterialTheme.typography.headlineSmall,
                                         fontWeight = FontWeight.Bold)

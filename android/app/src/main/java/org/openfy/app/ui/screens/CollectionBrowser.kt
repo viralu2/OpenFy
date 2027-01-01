@@ -6,9 +6,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,7 +45,13 @@ internal fun CollectionBrowser(
     val groups = remember(model.tracks, model.playlists, segment) {
         when (segment) {
             R.string.albums -> model.tracks.groupBy { it.album + "\u0000" + it.albumArtist }
-            R.string.artists -> model.tracks.groupBy { it.artist }
+            R.string.artists -> buildMap<String, MutableList<Track>> {
+                for (track in model.tracks) {
+                    getOrPut(track.artist) { mutableListOf() }.add(track)
+                    if (track.albumArtist.isNotBlank() && track.albumArtist != track.artist)
+                        getOrPut(track.albumArtist) { mutableListOf() }.add(track)
+                }
+            }
             R.string.playlists -> {
                 val byId = model.tracks.associateBy { it.id }
                 model.playlists.associate { it.name to it.trackIds.mapNotNull(byId::get) }
@@ -81,14 +93,8 @@ internal fun CollectionBrowser(
                         if (!playlists && art != null) Cover(art, Modifier.fillMaxWidth().aspectRatio(1f)
                             .clip(if (artists) CircleShape else RoundedCornerShape(16.dp)))
                         Text((if (albums) name.substringBefore('\u0000') else name).ifBlank { fallback }, Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold, maxLines = 2)
-                        val subtitle = if (albums) {
-                            art?.albumArtist.orEmpty().ifBlank {
-                                entries.map { it.artist }.filter { it.isNotBlank() }.distinct().joinToString()
-                                    .ifBlank { stringResource(R.string.unknown_artist) }
-                            }
-                        } else stringResource(R.string.song_count, entries.size)
-                        Text(subtitle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                        if (albums && art != null) AlbumCredits(entries, art)
+                        else Text(stringResource(R.string.song_count, entries.size), maxLines = 2)
                     }
                 }
             }
@@ -104,7 +110,7 @@ internal fun CollectionBrowser(
             if (artists && detail != null && songs.isNotEmpty()) {
                 ArtistProfileScreen(detail.ifBlank { fallback }, songs, history, model, player, current,
                     { open(null) }, { select(R.string.albums); open(it) }, ::start)
-            } else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            } else TrackList(songs, detail != null) {
                 if (detail != null) item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ open(null) }) { Icon(Icons.Default.ChevronLeft, stringResource(R.string.back)) }
@@ -114,6 +120,7 @@ internal fun CollectionBrowser(
                     if (art != null) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Cover(art, Modifier.padding(vertical = 12.dp).size(208.dp)
                             .clip(if (artists) CircleShape else RoundedCornerShape(16.dp)))
+                        if (albums) AlbumCredits(songs, art)
                         Text(stringResource(R.string.summary_tracks, songs.size, clockTime(songs.sumOf { it.durationMs ?: 0L })))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button({ start(0, false) }, enabled = player != null) {
@@ -139,6 +146,61 @@ internal fun CollectionBrowser(
                         start(index, player?.shuffleModeEnabled == true)
                     }, !model.busy, model::toggleFavorite)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlbumCredits(entries: List<Track>, art: Track) {
+    val visit = LocalArtist.current
+    val names = remember(entries) {
+        art.albumArtist.takeIf { it.isNotBlank() }?.let { listOf(it) }
+            ?: entries.map { it.artist }.distinct()
+    }
+    names.forEach { name ->
+        Text(name.ifBlank { stringResource(R.string.unknown_artist) },
+            Modifier.clickable(onClickLabel = stringResource(R.string.view_artist)) { visit(name) }
+                .padding(vertical = 4.dp), color = MaterialTheme.colorScheme.primary, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun TrackList(songs: List<Track>, header: Boolean, showRail: Boolean = true, content: LazyListScope.() -> Unit) {
+    val state = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val rail = showRail && songs.size > 20
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = state,
+            contentPadding = PaddingValues(end = if (rail) 32.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        if (rail) {
+            val offset = if (header) 1 else 0
+            val progress by remember(state, songs.size, header) {
+                derivedStateOf {
+                    if (!state.canScrollForward) 1f
+                    else (state.firstVisibleItemIndex - offset).coerceAtLeast(0) / songs.lastIndex.toFloat()
+                }
+            }
+            BoxWithConstraints(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(32.dp)
+                .pointerInput(songs, header) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        down.consume()
+                        fun jump(y: Float) {
+                            val index = ((y / size.height).coerceIn(0f, 1f) * songs.lastIndex).roundToInt()
+                            scope.launch { state.scrollToItem(if (index == 0) 0 else index + offset) }
+                        }
+                        jump(down.position.y)
+                        drag(down.id) {
+                            it.consume()
+                            jump(it.position.y)
+                        }
+                    }
+                }, contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.width(3.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceVariant, CircleShape))
+                Box(Modifier.offset(y = (maxHeight - 40.dp).coerceAtLeast(0.dp) * progress)
+                    .size(8.dp, 40.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
             }
         }
     }

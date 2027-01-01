@@ -164,4 +164,17 @@
     <string name="look_hint">Accent color, AMOLED and language</string>
     <string name="storage_hint">Music folders, offline mode and cache</string>
     <string name="about_hint">Version and updates</string>
+    <string name="github_extensions">GitHub Extensions</string>
+    <string name="catalog_hint">Active sources and CC0 catalogs</string>
+    <string name="catalog_format">Use a repository with an openfy.json file specifying a genre and the CC0-1.0 license.</string>
+    <string name="catalog_repo">GitHub owner/repository</string>
+    <string name="load_catalog">Load catalog</string>
+    <string name="remove_catalog">Remove</string>
+    <string name="catalog_failed">Check the repository, catalog format and connection.</string>
+    <string name="search_catalog">Search CC0 releases</string>
+    <string name="all_genres">All genres</string>
+    <string name="genre_ambient">Ambient</string>
+    <string name="genre_jazz">Jazz</string>
+    <string name="genre_classical">Classical</string>
+    <string name="indie_trending">Trending independent releases</string>
 </resources>
